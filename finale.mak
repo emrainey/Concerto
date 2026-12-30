@@ -41,6 +41,12 @@ $(foreach mvar,$(sort $(filter MODULE_%,$(.VARIABLES))), \
 		$(info $(mvar)=$(value $(mvar)))))
 endif
 
+ifeq ($(strip $(TARGETTYPE)),prebuilt)
+ifeq ($(strip $(TARGET)),)
+TARGET := $(notdir $(strip $(PREBUILT)))
+endif
+endif
+
 $(_MODULE)_TARGET := $(TARGET)
 CONCERTO_TARGETS += $(if $(filter $(CONCERTO_TARGETS),$(TARGET)),,$($(_MODULE)_TARGET))
 
@@ -77,7 +83,7 @@ $(_MODULE)_TESTPATH := $(TESTPATH)
 $(_MODULE)_VERSION := $(VERSION)
 
 # Set the Install Path
-$(_MODULE)_INSTALL_PATH = $(INSTALL_PATH)
+$(_MODULE)_INSTALL_PATH := $(INSTALL_PATH)
 
 # Create a big list of all sources files
 $(_MODULE)_SRCS := $(strip $(CSOURCES) $(CPPSOURCES) $(ASSEMBLY) $(JSOURCES) $(CUSOURCES) $(SOURCES))
@@ -110,6 +116,25 @@ else ifeq ($($(_MODULE)_TYPE),latex)
 else ifeq ($($(_MODULE)_TYPE),prebuilt)
 	NEEDS_COMPILER=0
 	NEEDS_INSTALL=1
+_PREBUILT := $(strip $(PREBUILT))
+ifeq ($(_PREBUILT),)
+$(error PREBUILT is not defined for prebuilt module $(_MODULE) in $(THIS_MAKEFILE))
+endif
+ifeq ($(suffix $($(_MODULE)_TARGET)),$(suffix $(_PREBUILT)))
+$(_MODULE)_OUT := $($(_MODULE)_TARGET)
+else
+$(_MODULE)_OUT := $($(_MODULE)_TARGET)$(suffix $(_PREBUILT))
+endif
+$(_MODULE)_BIN := $($(_MODULE)_TDIR)/$($(_MODULE)_OUT)
+$(_MODULE)_SRCS := $(_PREBUILT)
+ifneq ($(or $(filter /%,$(_PREBUILT)),$(findstring :,$(_PREBUILT))),)
+$(_MODULE)_PREBUILT_SRC := $(_PREBUILT)
+else
+$(_MODULE)_PREBUILT_SRC := $($(_MODULE)_SDIR)/$(_PREBUILT)
+endif
+define $(_MODULE)_BUILD
+build:: $($(_MODULE)_BIN)
+endef
 else
 $(error Unknown module type $($(_MODULE)_TYPE) from $(THIS_MAKEFILE))
 # \todo add new build types here!
@@ -272,23 +297,30 @@ $($(_MODULE)_BIN): $($(_MODULE)_OBJS)
 
 else ifeq ($($(_MODULE)_TYPE),prebuilt)
 
-$(_MODULE)_BIN := $($(_MODULE)_TDIR)/$(TARGET)$(suffix $(PREBUILT))
-build:: $($(_MODULE)_BIN)
-
-#In Windows, copy does not update the timestamp, so we have to do an extra step below to update the timestamp
+ifneq ($($(_MODULE)_BIN),)
+# Copy the prebuilt file to the target output directory and update its timestamp
+# so Make dependency tracking works properly (cp -a on POSIX and copy on Windows
+# both preserve the source timestamp).
 define $(_MODULE)_PREBUILT
-$($(_MODULE)_BIN): $($(_MODULE)_SDIR)/$(1) $($(_MODULE)_TDIR)/.gitignore
-	@echo Copying Prebuilt binary $($(_MODULE)_SDIR)/$(1) to $($(_MODULE)_BIN)
-	-$(Q)$(COPY) $(call PATH_CONV,$($(_MODULE)_SDIR)/$(1) $($(_MODULE)_BIN))
+$($(_MODULE)_BIN): $($(_MODULE)_PREBUILT_SRC) $($(_MODULE)_SDIR)/$(SUBMAKEFILE) | $($(_MODULE)_TDIR)/.gitignore
+	$(PRINT) Copying Prebuilt binary $($(_MODULE)_PREBUILT_SRC) to $($(_MODULE)_BIN)
+	$(Q)$(COPY) $(call PATH_CONV,$($(_MODULE)_PREBUILT_SRC)) $(call PATH_CONV,$($(_MODULE)_BIN))
 ifeq ($(HOST_OS),Windows_NT)
-	-$(Q)cd $($(_MODULE)_TDIR) && $(COPY) $(call PATH_CONV,$($(_MODULE)_BIN))+,,
+	$(Q)cd $(call PATH_CONV,$($(_MODULE)_TDIR)) && $(COPY) $(call PATH_CONV,$($(_MODULE)_BIN))+,,
+else
+	$(Q)$(TOUCH) $(call PATH_CONV,$($(_MODULE)_BIN))
 endif
-
-$(_MODULE)_CLEAN_LNK =
-
 endef
 
-$(eval $(call $(_MODULE)_PREBUILT,$(PREBUILT)))
+$(eval $(call $(_MODULE)_PREBUILT))
+$(eval $(call $(_MODULE)_INSTALL))
+$(eval $(call $(_MODULE)_BUILD))
+$(eval $(call $(_MODULE)_UNINSTALL))
+$(if $(RELEASE_DIR), \
+	$(if $(filter $(suffix $($(_MODULE)_OUT)),$(LIB_EXT) $(DSO_EXT)), \
+		$(eval $(call $(_MODULE)_copy_op, $($(_MODULE)_BIN), $(RELEASE_DIR)/lib)), \
+		$(eval $(call $(_MODULE)_copy_op, $($(_MODULE)_BIN), $(RELEASE_DIR)/bin))),)
+endif
 
 else ifeq ($($(_MODULE)_TYPE),jar)
 

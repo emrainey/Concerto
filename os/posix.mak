@@ -60,4 +60,30 @@ install:: $($(_MODULE)_BIN)
 	-$(Q)$(call $(_MODULE)_ATTRIB_EXE)
 endef
 
+else ifeq ($($(_MODULE)_TYPE),prebuilt)
+
+ifneq ($($(_MODULE)_INSTALL_PATH),)
+$(_MODULE)_INSTALL_DIR := $($(_MODULE)_INSTALL_PATH)
+else ifneq ($(filter $(suffix $($(_MODULE)_OUT)),$(LIB_EXT) $(DSO_EXT)),)
+$(_MODULE)_INSTALL_DIR := $($(_MODULE)_INSTALL_LIB)
+else
+$(_MODULE)_INSTALL_DIR := $($(_MODULE)_INSTALL_BIN)
+endif
+
+$(_MODULE)_INSTALL_PREBUILT   := $(INSTALL) $($(_MODULE)_BIN) $($(_MODULE)_INSTALL_DIR)
+$(_MODULE)_UNINSTALL_PREBUILT := $(CLEAN) $($(_MODULE)_INSTALL_DIR)/$($(_MODULE)_OUT)
+
+define $(_MODULE)_UNINSTALL
+uninstall::
+	@echo Uninstalling $($(_MODULE)_BIN) from $($(_MODULE)_INSTALL_DIR)
+	-$(Q)$(call $(_MODULE)_UNINSTALL_PREBUILT)
+endef
+
+define $(_MODULE)_INSTALL
+install:: $($(_MODULE)_BIN)
+	@echo Installing $($(_MODULE)_BIN) to $($(_MODULE)_INSTALL_DIR)
+	-$(Q)$(MKDIR) $($(_MODULE)_INSTALL_DIR)
+	-$(Q)$(call $(_MODULE)_INSTALL_PREBUILT)
+endef
+
 endif
