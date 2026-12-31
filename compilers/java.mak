@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+CONCERTO_VARIABLES += JSOURCES JAVA_LIBS ENTRY CLASSPATH MANIFEST
+
 ifeq ($($(_MODULE)_TYPE),jar)
 
 JAR := jar
@@ -21,6 +23,8 @@ JAVA := java
 ###############################################################################
 
 $(_MODULE)_BIN       := $(TDIR)/$($(_MODULE)_TARGET).jar
+$(_MODULE)_JAVA_LIBS += $(JAVA_LIBS)
+$(_MODULE)_SRCS      := $(strip $($(_MODULE)_SRCS) $(JSOURCES))
 $(_MODULE)_CLASSES   := $(patsubst %.java,%.class,$(JSOURCES))
 $(_MODULE)_OBJS      := $(foreach cls,$($(_MODULE)_CLASSES),$(ODIR)/$(cls))
 $(_MODULE)_PKGS      := $(sort $(foreach cls,$($(_MODULE)_CLASSES),$(dir $(cls))))
@@ -35,7 +39,6 @@ endif
 
 ifdef CLASSPATH
 $(_MODULE)_CLASSPATH := $(CLASSPATH) $(ODIR)
-CLASSPATH            :=
 else
 $(_MODULE)_CLASSPATH := $(ODIR)
 endif
@@ -66,7 +69,6 @@ $(_MODULE)_ENTRY     := $(ENTRY)
 ifdef MANIFEST
 $(_MODULE)_JAR_OPTS  += m
 $(_MODULE)_MANIFEST  := $(MANIFEST)
-MANIFEST             :=
 else
 $(_MODULE)_MANIFEST  := $(ODIR)/Manifest.mf
 $(_MODULE)_JAR_OPTS  += m
@@ -89,7 +91,6 @@ $(eval $(call $(_MODULE)_MANIFEST_PRODUCER))
 endif
 
 ifneq ($(strip $($(_MODULE)_ENTRY)),$(EMPTY))
-ENTRY                :=
 TESTABLE_MODULES     += $(_MODULE)
 define $(_MODULE)_JAVA_TEST
 .PHONY: $(_MODULE).test

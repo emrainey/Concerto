@@ -86,6 +86,7 @@ TARGET_MAKEFILES := $(filter %/$(SUBMAKEFILE),$(sort $(foreach d,$(DIRECTORIES),
 MODULES:=
 CONCERTO_TARGETS :=
 TESTABLE_MODULES :=
+CONCERTO_VARIABLES :=
 
 # Define a macro to make the output target path
 MAKE_OUT = $(1)/$(BUILD_OUTPUT)/$(TARGET_PLATFORM)/$(TARGET_CPU)/$(TARGET_OS)/$(TARGET_BUILD)

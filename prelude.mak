@@ -99,35 +99,9 @@ endif
 
 dir:: $($(_MODULE)_ODIR)/.gitignore
 
-# Clean out the $(SUBMAKEFILE) variables
-_MODULE_VARS := ENTRY DEFS CFLAGS LDFLAGS STATIC_LIBS SHARED_LIBS SYS_STATIC_LIBS
-_MODULE_VARS += SYS_SHARED_LIBS IDIRS LDIRS CSOURCES CUSOURCES CPPSOURCES ASSEMBLY JSOURCES
-_MODULE_VARS += KCSOURCES JAVA_LIBS TARGET TARGETTYPE BINS INCS INC_SUBPATH HEADERS
-_MODULE_VARS += MISRA_RULES LINKER_FILES DEFFILE PDFNAME DOXYFILE TESTPRGM TESTOPTS VERSION
-_MODULE_VARS += SKIPBUILD XDC_GOALS XDC_SUFFIXES XDC_PROFILES XDC_ARGS NOT_PKGS XDC_PACKAGES
-_MODULE_VARS += USE_GLUT USE_OPENCL USE_OPENMP TESTPATH USE_CUDA HAS_CUDA USE_OPENCV
-_MODULE_VARS += BSTFILES STYFILES IMGFILES TEXFILES DOTFILES MSCFILES BIBFILES LOGFILE
-_MODULE_VARS += FILE_PATH FILES SM CUFLAGS SOURCES PKGS PREBUILT INSTALL_PATH
-
-_MODULE_VARS := $(sort $(_MODULE_VARS))
-
-ifeq ($(SHOW_MAKEDEBUG),1)
-$(info _MODULE_VARS=$(_MODULE_VARS))
-endif
-
 # This is just to keep track of other variables that DO NOT get cleared out
 # every time we process a $(SUBMAKEFILE)
 _SYSTEM_VARS := SYSIDIRS SYSLDIRS SYSDEFS SYSCFLAGS SYSLDFLAGS INSTALL_BIN INSTALL_LIB INSTALL_INC
-
-# Clear out all the variables
-ifneq ($(filter $(MAKE_VERSION),3.82 4.0),)
-$(foreach mvar,$(_MODULE_VARS),$(eval undefine $(mvar)))
-else
-$(foreach mvar,$(_MODULE_VARS),$(eval $(mvar):=$(EMPTY)))
-endif
-
-# Clearing all "MODULE_%" variables
-$(foreach mod,$(filter MODULE_%,$(.VARIABLES)),$(eval $(mod):=$(EMPTY)))
 
 # Define convenience variables
 RDIR := $(subst $(HOST_ROOT)/,,$($(_MODULE)_SDIR))
@@ -138,6 +112,33 @@ ODIR := $($(_MODULE)_ODIR)
 # Pull in the definitions which will be redefined for this makefile
 include $(CONCERTO_ROOT)/definitions.mak
 
-# Load any pre module plugins
+# Load any pre module plugins (plugins may append to CONCERTO_VARIABLES)
 PRE_MODULE_PLUGINS:=$(call rwildcard,$(CONCERTO_ROOT)/components/pre-module-plugins/,*.mak)
 -include $(PRE_MODULE_PLUGINS)
+
+# Core $(SUBMAKEFILE) variables to clear before each module is parsed.
+# Compilers, tools, and plugins export additional variables via CONCERTO_VARIABLES += ...
+CONCERTO_VARIABLES += TARGET TARGETTYPE VERSION SKIPBUILD LOGFILE
+CONCERTO_VARIABLES += DEFS CFLAGS LDFLAGS IDIRS LDIRS
+CONCERTO_VARIABLES += STATIC_LIBS SHARED_LIBS SYS_STATIC_LIBS SYS_SHARED_LIBS
+CONCERTO_VARIABLES += CSOURCES CPPSOURCES ASSEMBLY SOURCES HEADERS
+CONCERTO_VARIABLES += BINS INCS INC_SUBPATH INSTALL_PATH
+CONCERTO_VARIABLES += TESTPRGM TESTOPTS TESTPATH PREBUILT
+CONCERTO_VARIABLES += KCSOURCES XDC_GOALS XDC_SUFFIXES XDC_PROFILES XDC_ARGS NOT_PKGS XDC_PACKAGES
+
+CONCERTO_VARIABLES := $(sort $(CONCERTO_VARIABLES))
+_MODULE_VARS := $(CONCERTO_VARIABLES)
+
+ifeq ($(SHOW_MAKEDEBUG),1)
+$(info CONCERTO_VARIABLES=$(CONCERTO_VARIABLES))
+endif
+
+# Clear out all the module variables
+ifeq ($(filter 3.80 3.81,$(MAKE_VERSION)),)
+$(foreach mvar,$(CONCERTO_VARIABLES),$(eval undefine $(mvar)))
+else
+$(foreach mvar,$(CONCERTO_VARIABLES),$(eval $(mvar):=$(EMPTY)))
+endif
+
+# Clearing all "MODULE_%" variables
+$(foreach mod,$(filter MODULE_%,$(.VARIABLES)),$(eval $(mod):=$(EMPTY)))

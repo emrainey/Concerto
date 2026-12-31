@@ -98,13 +98,13 @@ assert_not_grep() {
 assert_str_grep() {
     pattern="$1"
     str="$2"
-    printf '%s\n' "$str" | grep -q "$pattern" || fail "Expected pattern '$pattern' in output"
+    printf '%s\n' "$str" | grep "$pattern" >/dev/null 2>&1 || fail "Expected pattern '$pattern' in output"
 }
 
 assert_str_not_grep() {
     pattern="$1"
     str="$2"
-    if printf '%s\n' "$str" | grep -q "$pattern"; then
+    if printf '%s\n' "$str" | grep "$pattern" >/dev/null 2>&1; then
         fail "Did not expect pattern '$pattern' in output"
     fi
 }

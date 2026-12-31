@@ -8,3 +8,9 @@ _before_ their definitions. The _PRELUDE_ has been included by the time these ma
 are read so the `_MODULE` definition is available but none of the module specific
 variables are defined. If those are required, a post-module-plugins may be
 appropriate.
+
+Any plugin that introduces per-module variables should export them via:
+
+    CONCERTO_VARIABLES += MY_VAR YOUR_VAR
+
+so that `prelude.mak` clears them before parsing each module.

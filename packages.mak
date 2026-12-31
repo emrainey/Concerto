@@ -1,4 +1,6 @@
 
+CONCERTO_VARIABLES += PKGS
+
 ifeq ($(filter-out DARWIN LINUX,$(TARGET_OS)),)
 # Packages will be routed to pkg-config (checked only once)
 PKG_PATH ?= $(strip $(shell which pkg-config))

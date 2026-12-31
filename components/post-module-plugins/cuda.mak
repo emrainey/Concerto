@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+CONCERTO_VARIABLES += USE_CUDA HAS_CUDA
+
 CUDA_LIBS := cudart cublas cufft curand cusparse nppc npps nppi
 
 ifeq ($(USE_CUDA),true)

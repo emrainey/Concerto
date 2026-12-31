@@ -16,6 +16,7 @@ Run a single test suite:
 ./tests/test_core.sh
 ./tests/test_prebuilt.sh
 ./tests/test_doxygen.sh
+./tests/test_variables.sh
 ```
 
 ## Notes

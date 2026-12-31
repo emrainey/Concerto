@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+CONCERTO_VARIABLES += USE_OPENCV
+
 ifeq ($(USE_OPENCV),true)
     ifeq ($(SHOW_MAKEDEBUG),1)
         $(info OpenCV Enabled for $(_MODULE))

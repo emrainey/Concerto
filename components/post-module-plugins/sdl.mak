@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+CONCERTO_VARIABLES += USE_SDL
+
 ifeq ($(USE_SDL),true)
     ifeq ($(HOST_OS),Windows_NT)
 		ifeq ($(SDL_PKG),)

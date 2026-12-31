@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+CONCERTO_VARIABLES += FILE_PATH FILES
+
 ifeq ($(TARGET_OS),LINUX)
 
 CHECK_DPKG := $(shell which dpkg)

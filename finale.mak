@@ -33,7 +33,7 @@ endif
 
 ifeq ($(SHOW_MAKEDEBUG),1)
 $(info #### $(_MODULE) ########################################################)
-$(foreach mvar,$(sort $(_MODULE_VARS)),\
+$(foreach mvar,$(sort $(CONCERTO_VARIABLES)),\
 	$(if $(value $(mvar)),\
 		$(info $(mvar)=$(value $(mvar)))))
 $(foreach mvar,$(sort $(filter MODULE_%,$(.VARIABLES))), \
@@ -63,9 +63,8 @@ $(if $(filter library,$(TARGETTYPE)),\
 $(_MODULE)_SHARED_LIBS += $(SHARED_LIBS)
 $(_MODULE)_SYS_STATIC_LIBS += $(SYS_STATIC_LIBS)
 $(_MODULE)_SYS_SHARED_LIBS += $(SYS_SHARED_LIBS)
-$(_MODULE)_JAVA_LIBS += $(JAVA_LIBS)
-$(_MODULE)_BINS += $(BINS)
-$(_MODULE)_INCS += $(INCS)
+$(_MODULE)_BINS := $(strip $($(_MODULE)_BINS) $(BINS))
+$(_MODULE)_INCS := $(strip $($(_MODULE)_INCS) $(INCS))
 ifdef INC_SUBPATH
 $(_MODULE)_INC_SUBPATH := $(INC_SUBPATH)
 else
@@ -86,7 +85,7 @@ $(_MODULE)_VERSION := $(VERSION)
 $(_MODULE)_INSTALL_PATH := $(INSTALL_PATH)
 
 # Create a big list of all sources files
-$(_MODULE)_SRCS := $(strip $(CSOURCES) $(CPPSOURCES) $(ASSEMBLY) $(JSOURCES) $(CUSOURCES) $(SOURCES))
+$(_MODULE)_SRCS := $(strip $(CSOURCES) $(CPPSOURCES) $(ASSEMBLY) $(SOURCES))
 
 ifneq ($(SKIPBUILD),1)
 

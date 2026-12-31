@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+CONCERTO_VARIABLES += LINKER_FILES MISRA_RULES
+
 ifndef TIARMCGT_ROOT
 $(error You must define TIARMCGT_ROOT!)
 endif

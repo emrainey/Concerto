@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+CONCERTO_VARIABLES += ENTRY DEFFILE
+
 # check for the supported CPU types for this compiler
 ifeq ($(filter $(TARGET_FAMILY),X86 x86_64 X64),)
 $(error TARGET_FAMILY $(TARGET_FAMILY) is not supported by this compiler)

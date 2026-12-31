@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+CONCERTO_VARIABLES += CUSOURCES SM CUFLAGS
+
 ifeq ($(HAS_CUDA),true)
  
 # If SM is not set, use 20
@@ -57,6 +59,7 @@ endif
 
 $(_MODULE)_OUT  := $(BIN_PRE)$($(_MODULE)_TARGET)$(BIN_EXT)
 $(_MODULE)_BIN  := $($(_MODULE)_TDIR)/$($(_MODULE)_OUT)
+$(_MODULE)_SRCS := $(strip $($(_MODULE)_SRCS) $(CUSOURCES))
 # for each extension types, convert the source file to an object file, remove duplicates and then remove anything that isn't an object
 $(_MODULE)_OBJS := $(filter %$(OBJ_EXT), $(sort $(foreach ext,$(EXTS),$($(_MODULE)_SRCS:%$(ext)=$($(_MODULE)_ODIR)/%$(OBJ_EXT)) )))
 # Redefine the local static libs and shared libs with REAL paths and pre/post-fixes

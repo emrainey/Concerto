@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+CONCERTO_VARIABLES += PDFNAME BSTFILES STYFILES IMGFILES TEXFILES DOTFILES MSCFILES BIBFILES USE_SVG
+
 # Tools
 LATEX := latex
 PDFLATEX := pdflatex
@@ -20,7 +22,9 @@ DOT := dot
 EPSTOPDF := epstopdf
 BIBTEX := bibtex
 
-PDFNAME ?= $(TARGET).pdf
+ifeq ($(strip $(PDFNAME)),)
+PDFNAME := $(TARGET).pdf
+endif
 
 BIB_OBJS := $(addprefix $(ODIR)/,$(BIBFILES))
 DOT_OBJS := $(DOTFILES:%.dot=$(ODIR)/%.pdf)
@@ -35,7 +39,7 @@ $(_MODULE)_SUPPORT_SRCS := $(foreach sup,$(SUPPORT),$(SDIR)/$(sup))
 $(_MODULE)_SUPPORT_OBJS := $(foreach sup,$(SUPPORT),$(ODIR)/$(sup))
 
 $(_MODULE)_BIN := $(TDIR)/$(PDFNAME)
-$(_MODULE)_SRCS := $(DOTFILES) $(MSCFILES) $(TEXFILES) $(BIBFILES) $(BSTFILES) $(STYFILES)
+$(_MODULE)_SRCS := $(strip $(DOTFILES) $(MSCFILES) $(TEXFILES) $(BIBFILES) $(BSTFILES) $(STYFILES))
 $(_MODULE)_OBJS := $(DOT_OBJS) $(MSC_OBJS) $(BIB_OBJS) $(TEX_OBJS) $(STY_OBJS) $(BST_OBJS) $(IMG_OBJS)
 # in case the name gets duplicated 
 $(_MODULE)_OBJS := $(filter-out $(ODIR)/$(PDFNAME),$($(_MODULE)_OBJS))

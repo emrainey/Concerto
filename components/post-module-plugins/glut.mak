@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+CONCERTO_VARIABLES += USE_GLUT
+
 ifeq ($(USE_GLUT),true)
 		ifeq ($(SHOW_MAKEDEBUG),1)
 			$(info Enabled GLUT for $(_MODULE))

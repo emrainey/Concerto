@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+CONCERTO_VARIABLES += USE_OPENMP
+
 ifeq ($(USE_OPENMP),true)
         ifeq ($(SHOW_MAKEDEBUG),1)
             $(info Enabled OpenMP for $(_MODULE))
