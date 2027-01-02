@@ -146,7 +146,7 @@ STATIC_LIBS := lib_a
 SHARED_LIBS := dso_a
 TESTPRGM := exe_a
 TESTOPTS := --verbose
-TESTPATH := .
+TESTPATH := /tmp/exe_a_path
 INSTALL_PATH := /tmp/exe_a_inst
 include \$(FINALE)
 EOF
@@ -328,7 +328,8 @@ pass "variables: dsmo pair isolated"
 assert_str_grep "05_exe_a.*_TESTPRGM=exe_a$" "$VARS_OUT"
 assert_str_grep "06_exe_b.*_TESTPRGM=$" "$VARS_OUT"
 assert_str_grep "06_exe_b.*_TESTOPTS=$" "$VARS_OUT"
-assert_str_grep "06_exe_b.*_TESTPATH=$" "$VARS_OUT"
+assert_str_grep "06_exe_b.*_TESTPATH=\.$" "$VARS_OUT"
+assert_str_not_grep "06_exe_b.*_TESTPATH=.*exe_a_path" "$VARS_OUT"
 assert_str_grep "06_exe_b.*_STATIC_LIBS=$" "$VARS_OUT"
 assert_str_grep "06_exe_b.*_SHARED_LIBS=$" "$VARS_OUT"
 pass "variables: exe pair isolated"

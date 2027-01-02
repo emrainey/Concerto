@@ -86,11 +86,21 @@ TARGET_MAKEFILES := $(filter %/$(SUBMAKEFILE),$(sort $(foreach d,$(DIRECTORIES),
 MODULES:=
 CONCERTO_TARGETS :=
 TESTABLE_MODULES :=
+MEMCHECK_MODULES :=
 CONCERTO_VARIABLES :=
 CONCERTO_COMPILERS := GCC CLANG CL RVCT CGT6X CGTPRU QCC TMS470 TIARMCGT NVCC
 
+# Runtime memory-check defaults (used by 'make memcheck' / 'make valgrind')
+VALGRIND ?= valgrind
+VALGRIND_OPTS ?= --leak-check=full --error-exitcode=1
+ifeq ($(HOST_OS),DARWIN)
+MEMCHECK ?= leaks --atExit --
+else
+MEMCHECK ?= $(VALGRIND) $(VALGRIND_OPTS)
+endif
+
 # Define a macro to make the output target path
-MAKE_OUT = $(1)/$(BUILD_OUTPUT)/$(TARGET_PLATFORM)/$(TARGET_CPU)/$(TARGET_OS)/$(TARGET_BUILD)
+MAKE_OUT = $(1)/$(BUILD_OUTPUT)/$(TARGET_PLATFORM)/$(TARGET_CPU)/$(TARGET_OS)/$(TARGET_BUILD)$(if $(strip $(SANITIZE)),_$(subst $(COMMA),_,$(strip $(SANITIZE))))
 
 # Define a macro to remove a combo from the combos list if it matches a value
 FILTER_COMBO = $(foreach combo,$(TARGET_COMBOS),$(if $(filter $(1),$(subst :, ,$(combo))),$(combo)))
@@ -117,7 +127,7 @@ include $(CONCERTO_ROOT)/combo_filters.mak
 $(foreach TARGET_COMBO,$(TARGET_COMBOS),$(eval $(call CONCERTO_BUILD)))
 
 ifndef NO_TARGETS
-.PHONY: all dir depend build install uninstall clean clean_target outputs modules targets scrub vars test tests docs clean_docs pdf
+.PHONY: all dir depend build install uninstall clean clean_target outputs modules targets scrub vars test tests memcheck valgrind docs clean_docs pdf
 
 depend::
 
@@ -161,6 +171,10 @@ tests::
 	$(foreach mod,$(TESTABLE_MODULES),$(info $(mod).test))
 
 test:: $(foreach mod,$(TESTABLE_MODULES),$(mod).test)
+
+memcheck:: $(foreach mod,$(MEMCHECK_MODULES),$(mod).memcheck)
+
+valgrind:: memcheck
 
 todo:
 	$(Q)fgrep -Rni TODO $(HOST_ROOT) --exclude-dir=.git \
@@ -216,6 +230,10 @@ help:
 	$(PRINT) " $$ $(MAKE) bugs"
 	$(PRINT) " # Show any test targets which can be called"
 	$(PRINT) " $$ $(MAKE) tests"
+	$(PRINT) " # Run all testable targets (optionally under TEST_RUNNER=...)"
+	$(PRINT) " $$ $(MAKE) test"
+	$(PRINT) " # Run native test targets under memory checker (valgrind / leaks)"
+	$(PRINT) " $$ $(MAKE) memcheck"
 	$(PRINT)
 	$(PRINT) "Concerto Environment Variables (can be passed on command line too)"
 	$(PRINT) "BUILD_DEBUG=1 - sets SHOW_COMMANDS and SHOW_MAKEDEBUG" 
@@ -223,6 +241,9 @@ help:
 	$(PRINT) "SHOW_MAKEDEBUG=1 - shows extra makefile debugging"
 	$(PRINT) "NO_OPTIMIZE=1 - Controls setting of TARGET_BUILD default. When set to '1', TARGET_BUILD=debug, else the default."
 	$(PRINT) "FINAL_BUILD=1 - Puts build into production mode. All debug should be removed, optimizations on and symbols stripped"
+	$(PRINT) "SANITIZE=<list> - Comma-separated sanitizers for GCC/Clang (e.g. SANITIZE=address,undefined)"
+	$(PRINT) "TEST_RUNNER=<cmd> - Optional command prefix for running tests in 'make test'"
+	$(PRINT) "MEMCHECK=<cmd> - Memory checker command for 'make memcheck' (defaults to valgrind on Linux, leaks on Darwin)"
 	$(PRINT)
 	$(PRINT) "Overridible Concerto Variables:"
 	$(PRINT) "HOST_ROOT - the path to the root of build system to scan for $(SUBMAKEFILE). Defaults to the 'abspath' current directory."

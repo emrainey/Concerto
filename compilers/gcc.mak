@@ -111,6 +111,11 @@ $(_MODULE)_COPT += -pg -O1 -D_GLIBCXX_PROFILE
 #$(_MODULE)_LOPT += -pg
 endif
 
+ifneq ($(strip $(SANITIZE)),)
+$(_MODULE)_SANFLAGS := -fsanitize=$(strip $(SANITIZE))
+$(_MODULE)_COPT += $($(_MODULE)_SANFLAGS) -fno-omit-frame-pointer
+endif
+
 ifeq ($(TARGET_FAMILY),ARM)
 ifeq ($(TARGET_ENDIAN),LITTLE)
 $(_MODULE)_COPT += -mlittle-endian
@@ -177,10 +182,10 @@ endif
 
 $(_MODULE)_LINK_LIB   = $(AR) -rscu $($(_MODULE)_BIN) $($(_MODULE)_OBJS)
 ifeq ($(HOST_OS),DARWIN)
-$(_MODULE)_LINK_DSO   = $(LD) -shared $($(_MODULE)_LDFLAGS) -all_load $($(_MODULE)_LIBRARIES) -lm -o $($(_MODULE)_BIN).$($(_MODULE)_VERSION) $($(_MODULE)_OBJS)
+$(_MODULE)_LINK_DSO   = $(LD) -shared $($(_MODULE)_SANFLAGS) $($(_MODULE)_LDFLAGS) -all_load $($(_MODULE)_LIBRARIES) -lm -o $($(_MODULE)_BIN).$($(_MODULE)_VERSION) $($(_MODULE)_OBJS)
 $(_MODULE)_LINK_EXE   = $(LD) -rdynamic $($(_MODULE)_CPLDFLAGS) $($(_MODULE)_OBJS) $($(_MODULE)_LIBRARIES) $(addprefix -l,$1) -o $($(_MODULE)_BIN)
 else
-$(_MODULE)_LINK_DSO   = $(LD) $($(_MODULE)_LDFLAGS) -shared -Wl,$(EXPORT_FLAG) -Wl,-soname,$(notdir $($(_MODULE)_BIN)).$($(_MODULE)_VERSION) $($(_MODULE)_OBJS) -Wl,--whole-archive $($(_MODULE)_LIBRARIES) -lm -Wl,--no-whole-archive -o $($(_MODULE)_BIN).$($(_MODULE)_VERSION) -Wl,-Map=$($(_MODULE)_MAP)
+$(_MODULE)_LINK_DSO   = $(LD) $($(_MODULE)_SANFLAGS) $($(_MODULE)_LDFLAGS) -shared -Wl,$(EXPORT_FLAG) -Wl,-soname,$(notdir $($(_MODULE)_BIN)).$($(_MODULE)_VERSION) $($(_MODULE)_OBJS) -Wl,--whole-archive $($(_MODULE)_LIBRARIES) -lm -Wl,--no-whole-archive -o $($(_MODULE)_BIN).$($(_MODULE)_VERSION) -Wl,-Map=$($(_MODULE)_MAP)
 $(_MODULE)_LINK_EXE   = $(LD) $(EXPORTER) -Wl,--cref $($(_MODULE)_CPLDFLAGS) $($(_MODULE)_OBJS) $($(_MODULE)_LIBRARIES) $(addprefix -l,$1) -o $($(_MODULE)_BIN) -Wl,-Map=$($(_MODULE)_MAP)
 endif
 
