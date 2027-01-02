@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+CONCERTO_VARIABLES += C_STD CPP_STD CXXFLAGS AFLAGS GCC_CFLAGS GCC_CXXFLAGS GCC_AFLAGS GCC_LDFLAGS
+
 ifeq ($(TARGET_CPU),$(HOST_CPU))
 	CROSS_COMPILE:=
 endif
@@ -141,6 +143,9 @@ else ifneq ($(filter $(TARGET_CPU),A15 A15F),)
 $(_MODULE)_COPT += -mcpu=cortex-a15
 endif
 
+$(_MODULE)_C_STD    := $(if $(strip $(C_STD)),$(strip $(C_STD)),c99)
+$(_MODULE)_CPP_STD  := $(if $(strip $(CPP_STD)),$(strip $(CPP_STD)),c++11)
+
 $(_MODULE)_MAP      := $($(_MODULE)_BIN).map
 $(_MODULE)_INCLUDES := $(addprefix -I,$($(_MODULE)_IDIRS))
 $(_MODULE)_DEFINES  := $(addprefix -D,$($(_MODULE)_DEFS))
@@ -148,13 +153,14 @@ $(_MODULE)_LIBRARIES:= $(addprefix -L,$($(_MODULE)_LDIRS)) \
 					   $(addprefix -l,$(STATIC_LIBS) $(SYS_STATIC_LIBS) \
 									  $(SHARED_LIBS) $(SYS_SHARED_LIBS) $(PLATFORM_LIBS))
 $(_MODULE)_SYMBOLS	:= $(foreach sym,$($(_MODULE)_DEFS),$(if $(word 2,$(subst =,$(SPACE),$(sym))), --defsym $(sym),--defsym $(sym)=1))
-$(_MODULE)_AFLAGS   += $($(_MODULE)_INCLUDES) $($(_MODULE)_SYMBOLS)
+$(_MODULE)_AFLAGS   += $($(_MODULE)_INCLUDES) $($(_MODULE)_SYMBOLS) $(AFLAGS) $(GCC_AFLAGS)
 ifeq ($(HOST_OS),DARWIN)
-$(_MODULE)_LDFLAGS  := -arch $(TARGET_CPU) $(LDFLAGS)
+$(_MODULE)_LDFLAGS  := -arch $(TARGET_CPU)
 endif
-$(_MODULE)_LDFLAGS  += $($(_MODULE)_LOPT)
+$(_MODULE)_LDFLAGS  += $(LDFLAGS) $(GCC_LDFLAGS) $($(_MODULE)_LOPT)
 $(_MODULE)_CPLDFLAGS := $(foreach ldf,$($(_MODULE)_LDFLAGS),-Wl,$(ldf)) $($(_MODULE)_COPT)
-$(_MODULE)_CFLAGS   := -c $($(_MODULE)_INCLUDES) $($(_MODULE)_DEFINES) $($(_MODULE)_COPT) $(CFLAGS)
+$(_MODULE)_CFLAGS   := -c $($(_MODULE)_INCLUDES) $($(_MODULE)_DEFINES) $($(_MODULE)_COPT) $(CFLAGS) $(GCC_CFLAGS)
+$(_MODULE)_CXXFLAGS := $($(_MODULE)_CFLAGS) $(CXXFLAGS) $(GCC_CXXFLAGS)
 
 ###################################################
 # COMMANDS
@@ -193,16 +199,16 @@ endif
 
 define $(_MODULE)_COMPILE_TOOLS
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.c $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFILE)
-	@echo [GCC] Compiling C99 $$(notdir $$<)
-	$(Q)$(CC) -std=c99 $($(_MODULE)_CFLAGS) $(call $(_MODULE)_GCC_DEPS,$$*) $$< -o $$@ $(LOGGING)
+	@echo [GCC] Compiling C $($(_MODULE)_C_STD) $$(notdir $$<)
+	$(Q)$(CC) -std=$($(_MODULE)_C_STD) $($(_MODULE)_CFLAGS) $(call $(_MODULE)_GCC_DEPS,$$*) $$< -o $$@ $(LOGGING)
 
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.cpp $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFILE)
-	@echo [GCC] Compiling C++11 $$(notdir $$<)
-	$(Q)$(CP) -std=c++11 $($(_MODULE)_CFLAGS) $(call $(_MODULE)_GCC_DEPS,$$*) $$< -o $$@ $(LOGGING)
+	@echo [GCC] Compiling C++ $($(_MODULE)_CPP_STD) $$(notdir $$<)
+	$(Q)$(CP) -std=$($(_MODULE)_CPP_STD) $($(_MODULE)_CXXFLAGS) $(call $(_MODULE)_GCC_DEPS,$$*) $$< -o $$@ $(LOGGING)
 
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.cc $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFILE)
-	@echo [GCC] Compiling C++11 $$(notdir $$<)
-	$(Q)$(CP) -std=c++11 $($(_MODULE)_CFLAGS) $(call $(_MODULE)_GCC_DEPS,$$*) $$< -o $$@ $(LOGGING)
+	@echo [GCC] Compiling C++ $($(_MODULE)_CPP_STD) $$(notdir $$<)
+	$(Q)$(CP) -std=$($(_MODULE)_CPP_STD) $($(_MODULE)_CXXFLAGS) $(call $(_MODULE)_GCC_DEPS,$$*) $$< -o $$@ $(LOGGING)
 
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.S $(SDIR)/$(SUBMAKEFILE)
 	@echo [GCC] Assembling $$(notdir $$<)
@@ -213,16 +219,16 @@ else
 
 define $(_MODULE)_COMPILE_TOOLS
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.c $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFILE)
-	@echo [GCC] Compiling C99 $$(notdir $$<)
-	$(Q)$(CC) -std=c99 $($(_MODULE)_CFLAGS) -MMD -MF $(ODIR)/$$*.dep -MT '$(ODIR)/$$*$(OBJ_EXT)' $$< -o $$@ $(LOGGING)
+	@echo [GCC] Compiling C $($(_MODULE)_C_STD) $$(notdir $$<)
+	$(Q)$(CC) -std=$($(_MODULE)_C_STD) $($(_MODULE)_CFLAGS) -MMD -MF $(ODIR)/$$*.dep -MT '$(ODIR)/$$*$(OBJ_EXT)' $$< -o $$@ $(LOGGING)
 
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.cpp $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFILE)
-	@echo [GCC] Compiling C++11 $$(notdir $$<)
-	$(Q)$(CP) -std=c++11 $($(_MODULE)_CFLAGS) -MMD -MF $(ODIR)/$$*.dep -MT '$(ODIR)/$$*$(OBJ_EXT)' $$< -o $$@ $(LOGGING)
+	@echo [GCC] Compiling C++ $($(_MODULE)_CPP_STD) $$(notdir $$<)
+	$(Q)$(CP) -std=$($(_MODULE)_CPP_STD) $($(_MODULE)_CXXFLAGS) -MMD -MF $(ODIR)/$$*.dep -MT '$(ODIR)/$$*$(OBJ_EXT)' $$< -o $$@ $(LOGGING)
 
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.cc $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFILE)
-	@echo [GCC] Compiling C++11 $$(notdir $$<)
-	$(Q)$(CP) -std=c++11 $($(_MODULE)_CFLAGS) -MMD -MF $(ODIR)/$$*.dep -MT '$(ODIR)/$$*$(OBJ_EXT)' $$< -o $$@ $(LOGGING)
+	@echo [GCC] Compiling C++ $($(_MODULE)_CPP_STD) $$(notdir $$<)
+	$(Q)$(CP) -std=$($(_MODULE)_CPP_STD) $($(_MODULE)_CXXFLAGS) -MMD -MF $(ODIR)/$$*.dep -MT '$(ODIR)/$$*$(OBJ_EXT)' $$< -o $$@ $(LOGGING)
 
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.S $(SDIR)/$(SUBMAKEFILE)
 	@echo [GCC] Assembling $$(notdir $$<)

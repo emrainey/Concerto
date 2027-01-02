@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-CONCERTO_VARIABLES += LINKER_FILES MISRA_RULES
+CONCERTO_VARIABLES += LINKER_FILES MISRA_RULES C_STD CPP_STD CXXFLAGS AFLAGS TIARMCGT_CFLAGS TIARMCGT_CXXFLAGS TIARMCGT_AFLAGS TIARMCGT_LDFLAGS
 
 ifndef TIARMCGT_ROOT
 $(error You must define TIARMCGT_ROOT!)
@@ -105,9 +105,12 @@ $(_MODULE)_LIBRARIES:= $(foreach ldir,$($(_MODULE)_LDIRS),--search_path="$(ldir)
                        $(foreach lib,$(STATIC_LIBS),--library=$(LIB_PRE)$(lib)$(LIB_EXT)) \
                        $(foreach lib,$(SYS_STATIC_LIBS),--library=$(LIB_PRE)$(lib)$(LIB_EXT)) \
                        $(foreach linkerf,$(LINKER_FILES),--library=$(linkerf))
-$(_MODULE)_AFLAGS   := $($(_MODULE)_INCLUDES)
-$(_MODULE)_CFLAGS   := $($(_MODULE)_INCLUDES) $($(_MODULE)_DEFINES) $($(_MODULE)_COPT) $(CFLAGS) --gcc
-$(_MODULE)_LDFLAGS  := $($(_MODULE)_CFLAGS) -z --warn_sections --reread_libs --rom_model
+$(_MODULE)_C_STD    := $(strip $(C_STD))
+$(_MODULE)_CPP_STD  := $(strip $(CPP_STD))
+$(_MODULE)_AFLAGS   := $($(_MODULE)_INCLUDES) $(AFLAGS) $(TIARMCGT_AFLAGS)
+$(_MODULE)_CFLAGS   := $($(_MODULE)_INCLUDES) $($(_MODULE)_DEFINES) $($(_MODULE)_COPT) $(CFLAGS) $(TIARMCGT_CFLAGS) $(if $($(_MODULE)_C_STD),--$($(_MODULE)_C_STD)) --gcc
+$(_MODULE)_CXXFLAGS := $($(_MODULE)_INCLUDES) $($(_MODULE)_DEFINES) $($(_MODULE)_COPT) $(CFLAGS) $(TIARMCGT_CFLAGS) $(CXXFLAGS) $(TIARMCGT_CXXFLAGS) $(if $($(_MODULE)_CPP_STD),--$($(_MODULE)_CPP_STD)) --gcc
+$(_MODULE)_LDFLAGS  := $($(_MODULE)_CFLAGS) $(LDFLAGS) $(TIARMCGT_LDFLAGS) -z --warn_sections --reread_libs --rom_model
 
 ###################################################
 # COMMANDS
@@ -127,7 +130,7 @@ $(call PATH_CONV,$(ODIR)$(PATH_SEP)%$(OBJ_EXT)): $(SDIR)/%.c
 
 $(call PATH_CONV,$(ODIR)$(PATH_SEP)%$(OBJ_EXT)): $(SDIR)/%.cpp
 	@echo [TIARM] Compiling C++ $$(notdir $$<)
-	$(Q)$(CP) $($(_MODULE)_CFLAGS) --preproc_dependency=$(ODIR)/$$*.dep --preproc_with_compile -fr=$$(dir $$@) -fs=$$(dir $$@) -ft=$$(dir $$@) -eo=$(OBJ_EXT) -fp=$$< $(LOGGING)
+	$(Q)$(CP) $($(_MODULE)_CXXFLAGS) --preproc_dependency=$(ODIR)/$$*.dep --preproc_with_compile -fr=$$(dir $$@) -fs=$$(dir $$@) -ft=$$(dir $$@) -eo=$(OBJ_EXT) -fp=$$< $(LOGGING)
 
 $(call PATH_CONV,$(ODIR)$(PATH_SEP)%$(OBJ_EXT)): $(SDIR)/%.asm
 	@echo [TIARM] Assembling $$(notdir $$<)

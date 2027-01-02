@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-CONCERTO_VARIABLES += ENTRY DEFFILE
+CONCERTO_VARIABLES += ENTRY DEFFILE C_STD CPP_STD CXXFLAGS AFLAGS CL_CFLAGS CL_CXXFLAGS CL_AFLAGS CL_LDFLAGS
 
 # check for the supported CPU types for this compiler
 ifeq ($(filter $(TARGET_FAMILY),X86 x86_64 X64),)
@@ -74,10 +74,13 @@ $(_MODULE)_LIBRARIES:= $(foreach ldir,$(call PATH_CONV,$($(_MODULE)_LDIRS)),/LIB
 					   $(foreach lib,$(SYS_STATIC_LIBS),$(lib)$(LIB_EXT)) \
 					   $(foreach lib,$(SYS_SHARED_LIBS),$(lib)$(LIB_EXT)) \
 					   $(foreach lib,$(PLATFORM_LIBS),$(lib)$(LIB_EXT))
+$(_MODULE)_C_STD    := $(strip $(C_STD))
+$(_MODULE)_CPP_STD  := $(strip $(CPP_STD))
 $(_MODULE)_ARFLAGS  := /nologo /MACHINE:$(TARGET_FAMILY)
-$(_MODULE)_AFLAGS   := $($(_MODULE)_INCLUDES)
-$(_MODULE)_LDFLAGS  := /nologo /MACHINE:$(TARGET_FAMILY)
-$(_MODULE)_CFLAGS   := /c /nologo $($(_MODULE)_INCLUDES) $($(_MODULE)_DEFINES) $($(_MODULE)_COPT) $(CFLAGS)
+$(_MODULE)_AFLAGS   := $($(_MODULE)_INCLUDES) $(AFLAGS) $(CL_AFLAGS)
+$(_MODULE)_LDFLAGS  := /nologo /MACHINE:$(TARGET_FAMILY) $(LDFLAGS) $(CL_LDFLAGS)
+$(_MODULE)_CFLAGS   := /c /nologo $($(_MODULE)_INCLUDES) $($(_MODULE)_DEFINES) $($(_MODULE)_COPT) $(CFLAGS) $(CL_CFLAGS)
+$(_MODULE)_CXXFLAGS := $($(_MODULE)_CFLAGS) $(CXXFLAGS) $(CL_CXXFLAGS)
 
 ifdef ENTRY
 $(_MODULE)_ENTRY := $(ENTRY)
@@ -115,11 +118,11 @@ endef
 define $(_MODULE)_COMPILE_TOOLS
 $($(_MODULE)_ODIR)/%$(OBJ_EXT): $($(_MODULE)_SDIR)/%.c
 #	@echo [PURE] Compiling MSFT C $$(notdir $$<)
-	$(Q)$(CC) $($(_MODULE)_CFLAGS) $$(call PATH_CONV,$$<) /Fo$$(call PATH_CONV,$$@) /Fd$$(call PATH_CONV,$($(_MODULE)_ODIR)/$$(notdir $$(basename $$<)).pdb) $(LOGGING)
+	$(Q)$(CC) $(if $($(_MODULE)_C_STD),/std:$($(_MODULE)_C_STD)) $($(_MODULE)_CFLAGS) $$(call PATH_CONV,$$<) /Fo$$(call PATH_CONV,$$@) /Fd$$(call PATH_CONV,$($(_MODULE)_ODIR)/$$(notdir $$(basename $$<)).pdb) $(LOGGING)
 
 $($(_MODULE)_ODIR)/%$(OBJ_EXT): $($(_MODULE)_SDIR)/%.cpp
 #	@echo [PURE] Compiling MSFT C++ $$(notdir $$<)
-	$(Q)$(CP) $($(_MODULE)_CFLAGS) $$(call PATH_CONV,$$<) /Fo$$(call PATH_CONV,$$@) /Fd$$(call PATH_CONV,$($(_MODULE)_ODIR)/$$(notdir $$(basename $$<)).pdb) $(LOGGING)
+	$(Q)$(CP) $(if $($(_MODULE)_CPP_STD),/std:$($(_MODULE)_CPP_STD)) $($(_MODULE)_CXXFLAGS) $$(call PATH_CONV,$$<) /Fo$$(call PATH_CONV,$$@) /Fd$$(call PATH_CONV,$($(_MODULE)_ODIR)/$$(notdir $$(basename $$<)).pdb) $(LOGGING)
 
 $($(_MODULE)_ODIR)/%$(OBJ_EXT): $($(_MODULE)_SDIR)/%.S
 #	@echo [PURE] Assembling NASM $$(notdir $$<)

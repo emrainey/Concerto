@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+CONCERTO_VARIABLES += C_STD CPP_STD CXXFLAGS AFLAGS CLANG_CFLAGS CLANG_CXXFLAGS CLANG_AFLAGS CLANG_LDFLAGS
+
 ifeq ($(TARGET_FAMILY),$(HOST_FAMILY))
 	CROSS_COMPILE:=
 endif
@@ -26,11 +28,15 @@ ifeq ($(filter $(TARGET_OS),LINUX CYGWIN DARWIN),)
 $(error TARGET_OS $(TARGET_OS) is not supported by this compiler)
 endif
 
-CC = $(CROSS_COMPILE)clang
-CP = $(CROSS_COMPILE)clang++
+ifdef CLANG_VER
+CLANG_POSTFIX := -$(CLANG_VER)
+endif
+
+CC = $(CROSS_COMPILE)clang$(CLANG_POSTFIX)
+CP = $(CROSS_COMPILE)clang++$(CLANG_POSTFIX)
 AS = $(CROSS_COMPILE)as
 AR = $(CROSS_COMPILE)ar
-LD = $(CROSS_COMPILE)clang++
+LD = $(CROSS_COMPILE)clang++$(CLANG_POSTFIX)
 EXTS := .c .cc .cpp .cxx .C .CC .CPP .CXX .S .s .asm .ASM
 
 ifeq ($(strip $($(_MODULE)_TYPE)),library)
@@ -60,8 +66,8 @@ $(_MODULE)_PLATFORM_LIBS := $(PLATFORM_LIBS)
 endif
 $(_MODULE)_DEP_HEADERS := $(foreach inc,$($(_MODULE)_HEADERS),$($(_MODULE)_SDIR)/$(inc).h)
 
-$(_MODULE)_COPT := $(CFLAGS)
-$(_MODULE)_LOPT := $(LDFLAGS)
+$(_MODULE)_COPT := $(CFLAGS) $(CLANG_CFLAGS)
+$(_MODULE)_LOPT := $(LDFLAGS) $(CLANG_LDFLAGS)
 ifneq ($(TARGET_OS),CYGWIN)
 $(_MODULE)_COPT += -fPIC
 endif
@@ -91,19 +97,23 @@ ifneq ($(TARGET_FAMILY),ARM)
 $(_MODULE)_COPT += -m$(TARGET_ARCH)
 endif
 
+$(_MODULE)_C_STD    := $(if $(strip $(C_STD)),$(strip $(C_STD)),c99)
+$(_MODULE)_CPP_STD  := $(if $(strip $(CPP_STD)),$(strip $(CPP_STD)),c++11)
+
 $(_MODULE)_MAP      := $($(_MODULE)_BIN).map
 $(_MODULE)_INCLUDES := $(addprefix -I,$($(_MODULE)_IDIRS))
 $(_MODULE)_DEFINES  := $(addprefix -D,$($(_MODULE)_DEFS))
 $(_MODULE)_LIBRARIES:= $(addprefix -L,$($(_MODULE)_LDIRS)) \
 					   $(addprefix -l,$(STATIC_LIBS) $(SYS_STATIC_LIBS) $(SHARED_LIBS) $(SYS_SHARED_LIBS) $(PLATFORM_LIBS))
 $(_MODULE)_SYMBOLS	:= $(foreach sym,$($(_MODULE)_DEFS),$(if $(word 2,$(subst =,$(SPACE),$(sym))), --defsym $(sym),--defsym $(sym)=1))
-$(_MODULE)_AFLAGS   += $($(_MODULE)_INCLUDES) $($(_MODULE)_SYMBOLS)
+$(_MODULE)_AFLAGS   += $($(_MODULE)_INCLUDES) $($(_MODULE)_SYMBOLS) $(AFLAGS) $(CLANG_AFLAGS)
 ifeq ($(HOST_OS),DARWIN)
 $(_MODULE)_LDFLAGS  := -arch $(TARGET_CPU)
 endif
 $(_MODULE)_LDFLAGS  += $($(_MODULE)_LOPT)
 $(_MODULE)_CPLDFLAGS := $(foreach ldf,$($(_MODULE)_LDFLAGS),-Wl,$(ldf)) $($(_MODULE)_FRAMEWORKS) $($(_MODULE)_COPT)
-$(_MODULE)_CFLAGS   := -c $($(_MODULE)_INCLUDES) $($(_MODULE)_DEFINES) $($(_MODULE)_COPT) $(CFLAGS)
+$(_MODULE)_CFLAGS   := -c $($(_MODULE)_INCLUDES) $($(_MODULE)_DEFINES) $($(_MODULE)_COPT)
+$(_MODULE)_CXXFLAGS := $($(_MODULE)_CFLAGS) $(CXXFLAGS) $(CLANG_CXXFLAGS)
 
 ###################################################
 # COMMANDS
@@ -139,29 +149,29 @@ analysis::$(filter %.xml,$(sort $(foreach ext,$(EXTS),$($(_MODULE)_SRCS:%$(ext)=
 
 $(ODIR)/%.xml: $(SDIR)/%.c $(ODIR)/.gitignore $(SDIR)/$(SUBMAKEFILE)
 	@echo [CLANG] Analyzing C $$(notdir $$<)
-	$(Q)$(CC) --analyze $($(_MODULE)_CFLAGS) $$< -o $$@
+	$(Q)$(CC) --analyze -std=$($(_MODULE)_C_STD) $($(_MODULE)_CFLAGS) $$< -o $$@
 
 $(ODIR)/%.xml: $(SDIR)/%.cc $(ODIR)/.gitignore $(SDIR)/$(SUBMAKEFILE)
 	@echo [CLANG++] Analyzing C++ $$(notdir $$<)
-	$(Q)$(CP) --analyze $($(_MODULE)_CFLAGS) $$< -o $$@
+	$(Q)$(CP) --analyze -std=$($(_MODULE)_CPP_STD) $($(_MODULE)_CXXFLAGS) $$< -o $$@
 
 $(ODIR)/%.xml: $(SDIR)/%.cpp $(ODIR)/.gitignore $(SDIR)/$(SUBMAKEFILE)
 	@echo [CLANG++] Analyzing C++ $$(notdir $$<)
-	$(Q)$(CP) --analyze $($(_MODULE)_CFLAGS) $$< -o $$@
+	$(Q)$(CP) --analyze -std=$($(_MODULE)_CPP_STD) $($(_MODULE)_CXXFLAGS) $$< -o $$@
 endef
 
 define $(_MODULE)_COMPILE_TOOLS
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.c $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFILE)
-	@echo [CLANG] Compiling C99 $$(notdir $$<)
-	$(Q)$(CC) -std=c99 $($(_MODULE)_CFLAGS) -MMD -MF $(ODIR)/$$*.dep -MT '$(ODIR)/$$*$(OBJ_EXT)' $$< -o $$@ $(LOGGING)
+	@echo [CLANG] Compiling C $($(_MODULE)_C_STD) $$(notdir $$<)
+	$(Q)$(CC) -std=$($(_MODULE)_C_STD) $($(_MODULE)_CFLAGS) -MMD -MF $(ODIR)/$$*.dep -MT '$(ODIR)/$$*$(OBJ_EXT)' $$< -o $$@ $(LOGGING)
 
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.cpp $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFILE)
-	@echo [CLANG++] Compiling C++11 $$(notdir $$<)
-	$(Q)$(CP) -std=c++11 $($(_MODULE)_CFLAGS) -MMD -MF $(ODIR)/$$*.dep -MT '$(ODIR)/$$*$(OBJ_EXT)' $$< -o $$@ $(LOGGING)
+	@echo [CLANG++] Compiling C++ $($(_MODULE)_CPP_STD) $$(notdir $$<)
+	$(Q)$(CP) -std=$($(_MODULE)_CPP_STD) $($(_MODULE)_CXXFLAGS) -MMD -MF $(ODIR)/$$*.dep -MT '$(ODIR)/$$*$(OBJ_EXT)' $$< -o $$@ $(LOGGING)
 
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.cc $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFILE)
-	@echo [CLANG++] Compiling C++11 $$(notdir $$<)
-	$(Q)$(CP) -std=c++11 $($(_MODULE)_CFLAGS) -MMD -MF $(ODIR)/$$*.dep -MT '$(ODIR)/$$*$(OBJ_EXT)' $$< -o $$@ $(LOGGING)
+	@echo [CLANG++] Compiling C++ $($(_MODULE)_CPP_STD) $$(notdir $$<)
+	$(Q)$(CP) -std=$($(_MODULE)_CPP_STD) $($(_MODULE)_CXXFLAGS) -MMD -MF $(ODIR)/$$*.dep -MT '$(ODIR)/$$*$(OBJ_EXT)' $$< -o $$@ $(LOGGING)
 
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.S $(SDIR)/$(SUBMAKEFILE)
 	@echo [CLANG] Assembling $$(notdir $$<)

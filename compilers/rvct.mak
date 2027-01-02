@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+CONCERTO_VARIABLES += C_STD CPP_STD CXXFLAGS AFLAGS RVCT_CFLAGS RVCT_CXXFLAGS RVCT_AFLAGS RVCT_LDFLAGS
+
 # check for the supported CPU types for this compiler
 ifeq ($(filter $(TARGET_FAMILY),ARM),)
 $(error TARGET_FAMILY $(TARGET_FAMILY) is not supported by this compiler)
@@ -53,8 +55,8 @@ $(_MODULE)_PLATFORM_LIBS := $(foreach lib,$(PLATFORM_LIBS),$($(_MODULE)_TDIR)/li
 endif
 $(_MODULE)_DEP_HEADERS := $(foreach inc,$($(_MODULE)_HEADERS),$($(_MODULE)_SDIR)/$(inc).h)
 
-$(_MODULE)_COPT := $(CFLAGS)
-$(_MODULE)_LOPT := $(LDFLAGS)
+$(_MODULE)_COPT := $(CFLAGS) $(RVCT_CFLAGS)
+$(_MODULE)_LOPT := $(LDFLAGS) $(RVCT_LDFLAGS)
 $(_MODULE)_COPT += -Wall -fms-extensions -Wno-write-strings
 
 ifeq ($(TARGET_BUILD),debug)
@@ -96,9 +98,12 @@ $(_MODULE)_LIBRARIES:= $(foreach ldir,$($(_MODULE)_LDIRS),-L--userlibpath=$(ldir
                        $(foreach lib,$(SHARED_LIBS),-L$(LIB_PRE)$(lib)$(DSO_EXT)) \
                        $(foreach lib,$(SYS_SHARED_LIBS),-L$(LIB_PRE)$(lib)$(DSO_EXT)) \
                        $(foreach lib,$(PLATFORM_LIBS),-L$(LIB_PRE)$(lib)$(DSO_EXT))
-$(_MODULE)_AFLAGS   := $($(_MODULE)_INCLUDES)
+$(_MODULE)_C_STD    := $(if $(strip $(C_STD)),$(strip $(C_STD)),c90)
+$(_MODULE)_CPP_STD  := $(strip $(CPP_STD))
+$(_MODULE)_AFLAGS   := $($(_MODULE)_INCLUDES) $(AFLAGS) $(RVCT_AFLAGS)
 $(_MODULE)_LDFLAGS  += $($(_MODULE)_LOPT)
-$(_MODULE)_CFLAGS   := -c $($(_MODULE)_INCLUDES) $($(_MODULE)_DEFINES) $($(_MODULE)_COPT) $(CFLAGS)
+$(_MODULE)_CFLAGS   := -c $($(_MODULE)_INCLUDES) $($(_MODULE)_DEFINES) $($(_MODULE)_COPT)
+$(_MODULE)_CXXFLAGS := $($(_MODULE)_CFLAGS) $(CXXFLAGS) $(RVCT_CXXFLAGS)
 
 ###################################################
 # COMMANDS
@@ -123,12 +128,12 @@ $($(_MODULE)_CONFIG): $($(_MODULE)_TDIR)/.gitignore
 	$(Q)$(CC) --arm_linux_configure --arm_linux_config_file=$($(_MODULE)_CONFIG) --configure_gcc=/usr/bin/$(CROSS_COMPILE)gcc
 
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.c $($(_MODULE)_CONFIG)
-	@echo [RVCT] Compiling C90 $$(notdir $$<)
-	$(Q)$(CC) --c90 $($(_MODULE)_CFLAGS) $$< -o $$@ $(LOGGING)
+	@echo [RVCT] Compiling C $($(_MODULE)_C_STD) $$(notdir $$<)
+	$(Q)$(CC) --$($(_MODULE)_C_STD) $($(_MODULE)_CFLAGS) $$< -o $$@ $(LOGGING)
 
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.cpp $($(_MODULE)_CONFIG)
 	@echo [RVCT] Compiling C++ $$(notdir $$<)
-	$(Q)$(CP) --cpp $($(_MODULE)_CFLAGS) $$< -o $$@ $(LOGGING)
+	$(Q)$(CP) --cpp $(if $($(_MODULE)_CPP_STD),--$($(_MODULE)_CPP_STD)) $($(_MODULE)_CXXFLAGS) $$< -o $$@ $(LOGGING)
 
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.s $($(_MODULE)_CONFIG)
 	@echo [RVCT] Assembling $$(notdir $$<)

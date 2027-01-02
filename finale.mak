@@ -173,7 +173,7 @@ else ifeq ($(HOST_COMPILER),NVCC)
 	include $(CONCERTO_ROOT)/compilers/nvcc.mak
 else ifeq ($(HOST_COMPILER),)
 $(error HOST_COMPILER $(origin HOST_COMPILER))
-else ifeq ($(filter $(HOST_COMPILER),GCC CLANG CL RVCT CGT6X CGTPRU QCC TMS470 TIARMCGT NVCC),)
+else ifeq ($(filter $(HOST_COMPILER),$(CONCERTO_COMPILERS)),)
 $(error HOST_COMPILER => $(HOST_COMPILER) is unknown)
 endif
 endif
@@ -401,6 +401,10 @@ $(_MODULE)_vars::
 	$(PRINT) $(_MODULE)_TESTOPTS=$($(_MODULE)_TESTOPTS)
 	$(PRINT) $(_MODULE)_TESTPATH=$($(_MODULE)_TESTPATH)
 	$(PRINT) $(_MODULE)_DEFS=$($(_MODULE)_DEFS)
+	$(PRINT) $(_MODULE)_C_STD=$($(_MODULE)_C_STD)
+	$(PRINT) $(_MODULE)_CPP_STD=$($(_MODULE)_CPP_STD)
+	$(PRINT) $(_MODULE)_CFLAGS=$($(_MODULE)_CFLAGS)
+	$(PRINT) $(_MODULE)_CXXFLAGS=$($(_MODULE)_CXXFLAGS)
 	$(PRINT) =============================================
 endef
 

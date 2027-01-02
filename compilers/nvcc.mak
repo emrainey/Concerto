@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-CONCERTO_VARIABLES += CUSOURCES SM CUFLAGS
+CONCERTO_VARIABLES += CUSOURCES SM CUFLAGS C_STD CPP_STD CXXFLAGS AFLAGS NVCC_CFLAGS NVCC_CXXFLAGS NVCC_AFLAGS NVCC_LDFLAGS
 
 ifeq ($(HAS_CUDA),true)
  
@@ -101,10 +101,13 @@ $(_MODULE)_LIBRARIES:= $(foreach ldir,$($(_MODULE)_LDIRS),-L$(ldir)) \
 					   $(foreach lib,$(SHARED_LIBS),-l$(lib)) \
 					   $(foreach lib,$(SYS_SHARED_LIBS),-l$(lib)) \
 					   $(foreach lib,$(PLATFORM_LIBS),-l$(lib))
-$(_MODULE)_AFLAGS   += $($(_MODULE)_INCLUDES)
-$(_MODULE)_LINKER_OPT :=$(strip $($(_MODULE)_LOPT) $(LDFLAGS))
+$(_MODULE)_C_STD    := $(if $(strip $(C_STD)),$(strip $(C_STD)),c99)
+$(_MODULE)_CPP_STD  := $(if $(strip $(CPP_STD)),$(strip $(CPP_STD)),c++11)
+$(_MODULE)_AFLAGS   += $($(_MODULE)_INCLUDES) $(AFLAGS) $(NVCC_AFLAGS)
+$(_MODULE)_LINKER_OPT :=$(strip $($(_MODULE)_LOPT) $(LDFLAGS) $(NVCC_LDFLAGS))
 $(_MODULE)_LDFLAGS  += $(if $($(_MODULE)_LINKER_OPT),-Xlinker=$(subst $(SPACE),$(COMMA),$($(_MODULE)_LINKER_OPT)))
-$(_MODULE)_COMPILER_OPT :=$(strip $($(_MODULE)_COPT) $(CFLAGS))
+$(_MODULE)_COMPILER_OPT :=$(strip $($(_MODULE)_COPT) $(CFLAGS) $(NVCC_CFLAGS))
+$(_MODULE)_CXX_OPT :=$(strip $(CXXFLAGS) $(NVCC_CXXFLAGS))
 $(_MODULE)_CFLAGS += $($(_MODULE)_INCLUDES) $($(_MODULE)_DEFINES) 
 ifeq ($(TARGET_FAMILY),ARM)
 $(_MODULE)_CFLAGS += --target-cpu-architecture=ARM
@@ -115,6 +118,7 @@ endif
 #$(_MODULE)_CFLAGS += --target-os-variant=Linux
 #endif
 $(_MODULE)_CFLAGS += $(if $($(_MODULE)_COMPILER_OPT),-Xcompiler=$(subst $(SPACE),$(COMMA),$($(_MODULE)_COMPILER_OPT))) $(CUFLAGS)
+$(_MODULE)_CXXFLAGS := $($(_MODULE)_CFLAGS) $(if $($(_MODULE)_CXX_OPT),-Xcompiler=$(subst $(SPACE),$(COMMA),$($(_MODULE)_CXX_OPT)))
 
 ###################################################
 # COMMANDS
@@ -158,20 +162,20 @@ $(ODIR)/%.dep: $(SDIR)/%.cc $(SDIR)/$(SUBMAKEFILE) $(ODIR)/.gitignore
 	-include $$@
 
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.c $(ODIR)/%.dep $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFILE)
-	@echo [NVCC] Compiling C99 $$(notdir $$<)
-	$(Q)$(NVCC) --std=c99 -dc $($(_MODULE)_CFLAGS) $$< -o $$@ $(LOGGING)
+	@echo [NVCC] Compiling C $($(_MODULE)_C_STD) $$(notdir $$<)
+	$(Q)$(NVCC) --std=$($(_MODULE)_C_STD) -dc $($(_MODULE)_CFLAGS) $$< -o $$@ $(LOGGING)
 
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.cu $(ODIR)/%.dep $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFILE)
-	@echo [NVCC] Compiling CU $$(notdir $$<)
-	$(Q)$(NVCC) --std=c++11 -dc $($(_MODULE)_CFLAGS) $$< -o $$@ $(LOGGING)
+	@echo [NVCC] Compiling CU $($(_MODULE)_CPP_STD) $$(notdir $$<)
+	$(Q)$(NVCC) --std=$($(_MODULE)_CPP_STD) -dc $($(_MODULE)_CXXFLAGS) $$< -o $$@ $(LOGGING)
 
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.cpp $(ODIR)/%.dep $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFILE)
-	@echo [NVCC] Compiling C++ $$(notdir $$<)
-	$(Q)$(NVCC) --std=c++11 -dc $($(_MODULE)_CFLAGS) $$< -o $$@ $(LOGGING)
+	@echo [NVCC] Compiling C++ $($(_MODULE)_CPP_STD) $$(notdir $$<)
+	$(Q)$(NVCC) --std=$($(_MODULE)_CPP_STD) -dc $($(_MODULE)_CXXFLAGS) $$< -o $$@ $(LOGGING)
 
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.cc $(ODIR)/%.dep $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFILE)
-	@echo [NVCC] Compiling C++ $$(notdir $$<)
-	$(Q)$(NVCC) --std=c++11 -dc $($(_MODULE)_CFLAGS) $$< -o $$@ $(LOGGING)
+	@echo [NVCC] Compiling C++ $($(_MODULE)_CPP_STD) $$(notdir $$<)
+	$(Q)$(NVCC) --std=$($(_MODULE)_CPP_STD) -dc $($(_MODULE)_CXXFLAGS) $$< -o $$@ $(LOGGING)
 
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.ptx $(SDIR)/$(SUBMAKEFILE)
 	@echo [NVCC] Assembling $$(notdir $$<)

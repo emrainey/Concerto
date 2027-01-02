@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-CONCERTO_VARIABLES += LINKER_FILES MISRA_RULES
+CONCERTO_VARIABLES += LINKER_FILES MISRA_RULES C_STD CPP_STD CXXFLAGS AFLAGS TMS470_CFLAGS TMS470_CXXFLAGS TMS470_AFLAGS TMS470_LDFLAGS
 
 ifndef TMS470_ROOT
 $(error You must define TMS470_ROOT!)
@@ -92,9 +92,12 @@ $(_MODULE)_LIBRARIES:= $(foreach ldir,$($(_MODULE)_LDIRS),--search_path="$(ldir)
                        $(foreach lib,$(STATIC_LIBS),--library=$(LIB_PRE)$(lib)$(LIB_EXT)) \
                        $(foreach lib,$(SYS_STATIC_LIBS),--library=$(LIB_PRE)$(lib)$(LIB_EXT)) \
                        $(foreach linkerf,$(LINKER_FILES),--library=$(linkerf))
-$(_MODULE)_AFLAGS   := $($(_MODULE)_INCLUDES)
-$(_MODULE)_CFLAGS   := $($(_MODULE)_INCLUDES) $($(_MODULE)_DEFINES) $($(_MODULE)_COPT) $(CFLAGS)
-$(_MODULE)_LDFLAGS  := $($(_MODULE)_CFLAGS) -z --warn_sections --reread_libs --rom_model
+$(_MODULE)_C_STD    := $(strip $(C_STD))
+$(_MODULE)_CPP_STD  := $(strip $(CPP_STD))
+$(_MODULE)_AFLAGS   := $($(_MODULE)_INCLUDES) $(AFLAGS) $(TMS470_AFLAGS)
+$(_MODULE)_CFLAGS   := $($(_MODULE)_INCLUDES) $($(_MODULE)_DEFINES) $($(_MODULE)_COPT) $(CFLAGS) $(TMS470_CFLAGS) $(if $($(_MODULE)_C_STD),--$($(_MODULE)_C_STD))
+$(_MODULE)_CXXFLAGS := $($(_MODULE)_INCLUDES) $($(_MODULE)_DEFINES) $($(_MODULE)_COPT) $(CFLAGS) $(TMS470_CFLAGS) $(CXXFLAGS) $(TMS470_CXXFLAGS) $(if $($(_MODULE)_CPP_STD),--$($(_MODULE)_CPP_STD))
+$(_MODULE)_LDFLAGS  := $($(_MODULE)_CFLAGS) $(LDFLAGS) $(TMS470_LDFLAGS) -z --warn_sections --reread_libs --rom_model
 
 ###################################################
 # COMMANDS
@@ -114,7 +117,7 @@ $(ODIR)$(PATH_SEP)%$(OBJ_EXT): $(SDIR)/%.c
 
 $(ODIR)$(PATH_SEP)%$(OBJ_EXT): $(SDIR)/%.cpp
 	@echo [TMS470] Compiling C++ $$(notdir $$<)
-	$(Q)$$(call PATH_CONV,$(CP) $($(_MODULE)_CFLAGS) --preproc_dependency=$(ODIR)/$$*.dep --preproc_with_compile -fr=$$(dir $$@) -fs=$$(dir $$@) -ft=$$(dir $$@) -eo=$(OBJ_EXT) -fp=$$< $(LOGGING))
+	$(Q)$$(call PATH_CONV,$(CP) $($(_MODULE)_CXXFLAGS) --preproc_dependency=$(ODIR)/$$*.dep --preproc_with_compile -fr=$$(dir $$@) -fs=$$(dir $$@) -ft=$$(dir $$@) -eo=$(OBJ_EXT) -fp=$$< $(LOGGING))
 
 $(ODIR)$(PATH_SEP)%$(OBJ_EXT): $(SDIR)/%.asm
 	@echo [TMS470] Assembling $$(notdir $$<)

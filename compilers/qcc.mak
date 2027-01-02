@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+CONCERTO_VARIABLES += C_STD CPP_STD CXXFLAGS AFLAGS QCC_CFLAGS QCC_CXXFLAGS QCC_AFLAGS QCC_LDFLAGS
+
 ifeq ($(TARGET_CPU),$(HOST_CPU))
 	CROSS_COMPILE:=
 endif
@@ -99,10 +101,13 @@ $(_MODULE)_LIBRARIES:= $(foreach ldir,$($(_MODULE)_LDIRS),-L$(ldir)) \
                        $(foreach lib,$(SHARED_LIBS),-l$(lib)) \
                        $(foreach lib,$(SYS_SHARED_LIBS),-l$(lib))
 $(_MODULE)_SYMBOLS	:= $(foreach sym,$($(_MODULE)_DEFS),$(if $(word 2,$(subst =,$(SPACE),$(sym))), --defsym $(sym),--defsym $(sym)=1))
-$(_MODULE)_AFLAGS   += $($(_MODULE)_INCLUDES) -meabi=5 $($(_MODULE)_SYMBOLS)
-$(_MODULE)_LDFLAGS  := $($(_MODULE)_LOPT)
+$(_MODULE)_C_STD    := $(if $(strip $(C_STD)),$(strip $(C_STD)),c99)
+$(_MODULE)_CPP_STD  := $(strip $(CPP_STD))
+$(_MODULE)_AFLAGS   += $($(_MODULE)_INCLUDES) -meabi=5 $($(_MODULE)_SYMBOLS) $(AFLAGS) $(QCC_AFLAGS)
+$(_MODULE)_LDFLAGS  := $($(_MODULE)_LOPT) $(LDFLAGS) $(QCC_LDFLAGS)
 $(_MODULE)_CPLDFLAGS := $(foreach ldf,$($(_MODULE)_LDFLAGS),-Wl,$(ldf))
-$(_MODULE)_CFLAGS   := -c $($(_MODULE)_INCLUDES) $($(_MODULE)_DEFINES) $($(_MODULE)_COPT) $(CFLAGS)
+$(_MODULE)_CFLAGS   := -c $($(_MODULE)_INCLUDES) $($(_MODULE)_DEFINES) $($(_MODULE)_COPT) $(CFLAGS) $(QCC_CFLAGS)
+$(_MODULE)_CXXFLAGS := $($(_MODULE)_CFLAGS) $(CXXFLAGS) $(QCC_CXXFLAGS)
 
 ###################################################
 # COMMANDS
@@ -123,12 +128,12 @@ endef
 
 define $(_MODULE)_COMPILE_TOOLS
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.c $(SDIR)/$(SUBMAKEFILE)
-	@echo [QCC] Compiling C99 $$(notdir $$<)
-	$(Q)$(CC) -std=c99 $($(_MODULE)_CFLAGS) -MMD -MF $(ODIR)/$$*.dep -MT '$(ODIR)/$$*$(OBJ_EXT)' $$< -o $$@ $(LOGGING)
+	@echo [QCC] Compiling C $($(_MODULE)_C_STD) $$(notdir $$<)
+	$(Q)$(CC) -std=$($(_MODULE)_C_STD) $($(_MODULE)_CFLAGS) -MMD -MF $(ODIR)/$$*.dep -MT '$(ODIR)/$$*$(OBJ_EXT)' $$< -o $$@ $(LOGGING)
 
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.cpp $(SDIR)/$(SUBMAKEFILE)
 	@echo [QCC] Compiling C++ $$(notdir $$<)
-	$(Q)$(CP) $($(_MODULE)_CFLAGS) -MMD -MF $(ODIR)/$$*.dep -MT '$(ODIR)/$$*$(OBJ_EXT)' $$< -o $$@ $(LOGGING)
+	$(Q)$(CP) $(if $($(_MODULE)_CPP_STD),-std=$($(_MODULE)_CPP_STD)) $($(_MODULE)_CXXFLAGS) -MMD -MF $(ODIR)/$$*.dep -MT '$(ODIR)/$$*$(OBJ_EXT)' $$< -o $$@ $(LOGGING)
 
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.S $(SDIR)/$(SUBMAKEFILE)
 	@echo [QCC] Assembling $$(notdir $$<)
