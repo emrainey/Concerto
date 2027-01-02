@@ -79,6 +79,7 @@ $(_MODULE)_DEFS := $(SYSDEFS) $(DEFS) $($(TARGET_COMBO_NAME)_DEFS)
 $(_MODULE)_TESTPRGM := $(TESTPRGM)
 $(_MODULE)_TESTOPTS := $(TESTOPTS)
 $(_MODULE)_TESTPATH := $(if $(strip $(TESTPATH)),$(strip $(TESTPATH)),.)
+$(_MODULE)_EXPECTED_ERROR := $(strip $(EXPECTED_ERROR))
 $(_MODULE)_VERSION := $(VERSION)
 
 # Set the Install Path
@@ -100,6 +101,9 @@ else ifeq ($($(_MODULE)_TYPE),dsmo)
 else ifeq ($($(_MODULE)_TYPE),exe)
 	NEEDS_COMPILER=1
 	NEEDS_INSTALL=1
+else ifeq ($($(_MODULE)_TYPE),negative_compile)
+	NEEDS_COMPILER=1
+	# no install for negative_compile
 else ifeq ($($(_MODULE)_TYPE),jar)
 	include $(CONCERTO_ROOT)/compilers/java.mak
 else ifeq ($($(_MODULE)_TYPE),opencl_kernel)
@@ -175,6 +179,25 @@ else ifeq ($(HOST_COMPILER),)
 $(error HOST_COMPILER $(origin HOST_COMPILER))
 else ifeq ($(filter $(HOST_COMPILER),$(CONCERTO_COMPILERS)),)
 $(error HOST_COMPILER => $(HOST_COMPILER) is unknown)
+endif
+
+ifeq ($($(_MODULE)_TYPE),negative_compile)
+$(_MODULE)_OUT :=
+$(_MODULE)_BIN :=
+$(_MODULE)_NEG_STAMPS := $(addsuffix .neg_pass,$(basename $($(_MODULE)_OBJS)))
+ifeq ($(HOST_COMPILER),NVCC)
+$(_MODULE)_NEG_CC := $(NVCC) --std=$($(_MODULE)_C_STD) -dc $($(_MODULE)_CFLAGS)
+$(_MODULE)_NEG_CP := $(NVCC) --std=$($(_MODULE)_CPP_STD) -dc $($(_MODULE)_CXXFLAGS)
+else ifeq ($(HOST_COMPILER),CL)
+$(_MODULE)_NEG_CC := $(CC) $(if $($(_MODULE)_C_STD),/std:$($(_MODULE)_C_STD)) $($(_MODULE)_CFLAGS)
+$(_MODULE)_NEG_CP := $(CP) $(if $($(_MODULE)_CPP_STD),/std:$($(_MODULE)_CPP_STD)) $($(_MODULE)_CXXFLAGS)
+else ifeq ($(HOST_COMPILER),QCC)
+$(_MODULE)_NEG_CC := $(CC) -std=$($(_MODULE)_C_STD) $($(_MODULE)_CFLAGS)
+$(_MODULE)_NEG_CP := $(CP) $(if $($(_MODULE)_CPP_STD),-std=$($(_MODULE)_CPP_STD)) $($(_MODULE)_CXXFLAGS)
+else
+$(_MODULE)_NEG_CC := $(CC) $(if $($(_MODULE)_C_STD),-std=$($(_MODULE)_C_STD)) $($(_MODULE)_CFLAGS)
+$(_MODULE)_NEG_CP := $(CP) $(if $($(_MODULE)_CPP_STD),-std=$($(_MODULE)_CPP_STD)) $($(_MODULE)_CXXFLAGS)
+endif
 endif
 endif
 
@@ -335,6 +358,43 @@ $(if $($(_MODULE)_BIN), \
 else ifeq ($($(_MODULE)_TYPE),objects)
 
 $($(_MODULE)_BIN): $($(_MODULE)_OBJS)
+
+else ifeq ($($(_MODULE)_TYPE),negative_compile)
+
+ifneq ($($(_MODULE)_NEG_STAMPS),)
+TESTABLE_MODULES += $(_MODULE)
+TESTABLE_TARGETS += $($(_MODULE)_TARGET)
+
+define $(_MODULE)_NEG_DEPEND
+$(1): $(dir $(1)).gitignore
+endef
+
+$(foreach stamp,$($(_MODULE)_NEG_STAMPS),$(eval $(call $(_MODULE)_NEG_DEPEND,$(stamp))))
+
+define $(_MODULE)_NEGATIVE_COMPILE
+.PHONY: $(_MODULE).test
+$(_MODULE):: $($(_MODULE)_NEG_STAMPS)
+$(_MODULE).test:: $($(_MODULE)_NEG_STAMPS)
+
+$(ODIR)/%.neg_pass: $(SDIR)/%.c $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFILE) $(CONCERTO_ROOT)/tools/neg_compile.sh
+	$(PRINT) [NEG] Checking expected compile failure for $$(notdir $$<)
+	$(Q)sh $(CONCERTO_ROOT)/tools/neg_compile.sh "$$<" "$(ODIR)/$$*.err" "$$@" "$(ODIR)/$$*$(OBJ_EXT)" "$($(_MODULE)_EXPECTED_ERROR)" -- $($(_MODULE)_NEG_CC) "$$<" $(if $(filter CL,$(HOST_COMPILER)),/Fo"$(ODIR)/$$*$(OBJ_EXT)",-o "$(ODIR)/$$*$(OBJ_EXT)")
+
+$(ODIR)/%.neg_pass: $(SDIR)/%.cpp $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFILE) $(CONCERTO_ROOT)/tools/neg_compile.sh
+	$(PRINT) [NEG] Checking expected compile failure for $$(notdir $$<)
+	$(Q)sh $(CONCERTO_ROOT)/tools/neg_compile.sh "$$<" "$(ODIR)/$$*.err" "$$@" "$(ODIR)/$$*$(OBJ_EXT)" "$($(_MODULE)_EXPECTED_ERROR)" -- $($(_MODULE)_NEG_CP) "$$<" $(if $(filter CL,$(HOST_COMPILER)),/Fo"$(ODIR)/$$*$(OBJ_EXT)",-o "$(ODIR)/$$*$(OBJ_EXT)")
+
+$(ODIR)/%.neg_pass: $(SDIR)/%.cc $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFILE) $(CONCERTO_ROOT)/tools/neg_compile.sh
+	$(PRINT) [NEG] Checking expected compile failure for $$(notdir $$<)
+	$(Q)sh $(CONCERTO_ROOT)/tools/neg_compile.sh "$$<" "$(ODIR)/$$*.err" "$$@" "$(ODIR)/$$*$(OBJ_EXT)" "$($(_MODULE)_EXPECTED_ERROR)" -- $($(_MODULE)_NEG_CP) "$$<" $(if $(filter CL,$(HOST_COMPILER)),/Fo"$(ODIR)/$$*$(OBJ_EXT)",-o "$(ODIR)/$$*$(OBJ_EXT)")
+
+$(ODIR)/%.neg_pass: $(SDIR)/%.cxx $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFILE) $(CONCERTO_ROOT)/tools/neg_compile.sh
+	$(PRINT) [NEG] Checking expected compile failure for $$(notdir $$<)
+	$(Q)sh $(CONCERTO_ROOT)/tools/neg_compile.sh "$$<" "$(ODIR)/$$*.err" "$$@" "$(ODIR)/$$*$(OBJ_EXT)" "$($(_MODULE)_EXPECTED_ERROR)" -- $($(_MODULE)_NEG_CP) "$$<" $(if $(filter CL,$(HOST_COMPILER)),/Fo"$(ODIR)/$$*$(OBJ_EXT)",-o "$(ODIR)/$$*$(OBJ_EXT)")
+endef
+
+$(eval $(call $(_MODULE)_NEGATIVE_COMPILE))
+endif
 
 else ifeq ($($(_MODULE)_TYPE),prebuilt)
 

@@ -21,6 +21,7 @@ Run a single test suite:
 ./tests/test_jni.sh
 ./tests/test_memcheck.sh
 ./tests/test_coverage.sh
+./tests/test_negative_compile.sh
 ```
 
 ## Notes
