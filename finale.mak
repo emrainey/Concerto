@@ -253,6 +253,35 @@ endef
 $(eval $(call $(_MODULE)_TESTCASE))
 endif
 
+ifeq ($(COVERAGE),1)
+ifneq ($(filter $($(_MODULE)_TYPE),library dsmo exe),)
+ifneq ($($(_MODULE)_OBJS),)
+COVERAGE_MODULES += $(_MODULE)
+$(_MODULE)_COVDIR := $($(_MODULE)_TDIR)/coverage/$(_MODULE_NAME)
+
+define $(_MODULE)_COVERAGE
+.PHONY: $(_MODULE).coverage $(_MODULE)_clean_coverage
+$(_MODULE).coverage:: test
+	$(PRINT) Generating coverage for $(_MODULE) in $($(_MODULE)_COVDIR)
+	$(Q)$(MKDIR) $(call PATH_CONV,$($(_MODULE)_COVDIR))
+ifeq ($(HOST_OS),Windows_NT)
+	$(Q)cd $(call PATH_CONV,$($(_MODULE)_COVDIR)) && $(foreach obj,$($(_MODULE)_OBJS),if exist $(call PATH_CONV,$(basename $(obj)).gcno) $($(_MODULE)_GCOV) $(call PATH_CONV,$(basename $(obj)).gcno) &) rem
+else
+	$(Q)cd $($(_MODULE)_COVDIR) && for gcno in $(foreach obj,$($(_MODULE)_OBJS),$(basename $(obj)).gcno); do if [ -f "$$$$gcno" ]; then $($(_MODULE)_GCOV) "$$$$gcno"; fi; done
+endif
+
+$(_MODULE)_clean_coverage::
+	$(PRINT) Cleaning coverage for $(_MODULE)
+	-$(Q)$(CLEANDIR) $(call PATH_CONV,$($(_MODULE)_COVDIR))
+
+$(_MODULE)_clean:: $(_MODULE)_clean_coverage
+endef
+
+$(eval $(call $(_MODULE)_COVERAGE))
+endif
+endif
+endif
+
 ifeq ($($(_MODULE)_TYPE),library)
 
 define $(_MODULE)_BUILD_LIB

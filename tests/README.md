@@ -20,6 +20,7 @@ Run a single test suite:
 ./tests/test_standards_and_flags.sh
 ./tests/test_jni.sh
 ./tests/test_memcheck.sh
+./tests/test_coverage.sh
 ```
 
 ## Notes

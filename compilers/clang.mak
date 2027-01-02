@@ -93,6 +93,19 @@ $(_MODULE)_SANFLAGS := -fsanitize=$(strip $(SANITIZE))
 $(_MODULE)_COPT += $($(_MODULE)_SANFLAGS) -fno-omit-frame-pointer
 endif
 
+ifeq ($(COVERAGE),1)
+$(_MODULE)_COVFLAGS := --coverage
+$(_MODULE)_COPT += $($(_MODULE)_COVFLAGS)
+endif
+
+ifneq ($(strip $(GCOV)),)
+$(_MODULE)_GCOV := $(strip $(GCOV))
+else ifeq ($(HOST_OS),DARWIN)
+$(_MODULE)_GCOV := gcov
+else
+$(_MODULE)_GCOV := llvm-cov$(CLANG_POSTFIX) gcov
+endif
+
 # This doesn't appear to do anything with CLANG (shouldn't it?)
 ifeq ($(TARGET_FAMILY),ARM)
 #$(_MODULE)_COPT += -arch arm
@@ -137,10 +150,10 @@ endif
 
 $(_MODULE)_LINK_LIB   = $(AR) -rscu $($(_MODULE)_BIN) $($(_MODULE)_OBJS)
 ifeq ($(TARGET_OS),DARWIN)
-$(_MODULE)_LINK_DSO   = $(LD) -dynamiclib $($(_MODULE)_SANFLAGS) $($(_MODULE)_LDFLAGS) -all_load $($(_MODULE)_LIBRARIES) -o $($(_MODULE)_BIN).$($(_MODULE)_VERSION) $($(_MODULE)_OBJS)
+$(_MODULE)_LINK_DSO   = $(LD) -dynamiclib $($(_MODULE)_SANFLAGS) $($(_MODULE)_COVFLAGS) $($(_MODULE)_LDFLAGS) -all_load $($(_MODULE)_LIBRARIES) -o $($(_MODULE)_BIN).$($(_MODULE)_VERSION) $($(_MODULE)_OBJS)
 $(_MODULE)_LINK_EXE   = $(LD) $($(_MODULE)_CPLDFLAGS) $($(_MODULE)_OBJS) $($(_MODULE)_LIBRARIES) $(addprefix -l,$1) -o $($(_MODULE)_BIN)
 else
-$(_MODULE)_LINK_DSO   = $(LD) $($(_MODULE)_SANFLAGS) $($(_MODULE)_LDFLAGS) -shared -Wl,$(EXPORT_FLAG) -Wl,-soname,$(notdir $($(_MODULE)_BIN)).$($(_MODULE)_VERSION) $($(_MODULE)_OBJS) -Wl,--whole-archive $($(_MODULE)_LIBRARIES) -Wl,--no-whole-archive -o $($(_MODULE)_BIN).$($(_MODULE)_VERSION)
+$(_MODULE)_LINK_DSO   = $(LD) $($(_MODULE)_SANFLAGS) $($(_MODULE)_COVFLAGS) $($(_MODULE)_LDFLAGS) -shared -Wl,$(EXPORT_FLAG) -Wl,-soname,$(notdir $($(_MODULE)_BIN)).$($(_MODULE)_VERSION) $($(_MODULE)_OBJS) -Wl,--whole-archive $($(_MODULE)_LIBRARIES) -Wl,--no-whole-archive -o $($(_MODULE)_BIN).$($(_MODULE)_VERSION)
 $(_MODULE)_LINK_EXE   = $(LD) $(EXPORTER) -Wl,--cref $($(_MODULE)_CPLDFLAGS) $($(_MODULE)_OBJS) $($(_MODULE)_LIBRARIES) $(addprefix -l,$1) -o $($(_MODULE)_BIN) -Wl,-Map=$($(_MODULE)_MAP)
 endif
 
