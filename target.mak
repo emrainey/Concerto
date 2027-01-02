@@ -23,17 +23,15 @@ ifeq ($(TARGET_PLATFORM),PC)
 		endif
 		SYSIDIRS += /usr/include
 		SYSLDIRS += /usr/lib
-		SYSDEFS+=_XOPEN_SOURCE=700 _BSD_SOURCE=1 _GNU_SOURCE=1
 	else ifeq ($(TARGET_OS),DARWIN)
 		ifeq ($(strip $(PREFIX)),)
 			PREFIX := /usr/local
 		endif
-		SYSDEFS += _XOPEN_SOURCE=700 _BSD_SOURCE=1 _GNU_SOURCE=1
 	else ifeq ($(TARGET_OS),CYGWIN)
 		ifeq ($(strip $(PREFIX)),)
 			PREFIX := /usr
 		endif
-		SYSDEFS+=_XOPEN_SOURCE=700 _BSD_SOURCE=1 _GNU_SOURCE=1 WINVER=0x501
+		SYSDEFS += WINVER=0x501
 	else ifeq ($(TARGET_OS),Windows_NT)
 		ifeq ($(strip $(PREFIX)),)
 			ifeq ($(strip $(INSTALL_LIB)),)

@@ -119,9 +119,21 @@ cat > "$PROJ/source/02_defaults/mod2_c.c" << 'EOF'
 #if defined(USING_CLANG_CFLAGS) || defined(USING_GCC_CFLAGS) || defined(USING_CLANG_CXXFLAGS) || defined(USING_GCC_CXXFLAGS)
 #error Compiler flags leaked from previous module
 #endif
+#if defined(_XOPEN_SOURCE) || defined(_BSD_SOURCE) || defined(_GNU_SOURCE)
+#error Feature-test macros must not be forcibly injected by target.mak
+#endif
+#ifdef __APPLE__
+#include <string.h>
+#endif
 
 int mod2_c_val(void);
-int mod2_c_val(void) { return 99; }
+int mod2_c_val(void) {
+#ifdef __APPLE__
+    char buf[8];
+    (void)strlcpy(buf, "ok", sizeof(buf));
+#endif
+    return 99;
+}
 EOF
 
 cat > "$PROJ/source/02_defaults/mod2_cpp.cpp" << 'EOF'
@@ -192,3 +204,11 @@ assert_str_grep "02_defaults.*debug_CPP_STD=c++11$" "$VARS_OUT"
 assert_str_not_grep "02_defaults.*debug_CFLAGS=.*-DUSING_" "$VARS_OUT"
 assert_str_not_grep "02_defaults.*debug_CXXFLAGS=.*-fno-rtti" "$VARS_OUT"
 pass "standards_and_flags: multi-compiler (CLANG + GCC) combos apply only matching compiler flags and clear cleanly"
+
+# 3. Verify target.mak does NOT inject _XOPEN_SOURCE / _BSD_SOURCE / _GNU_SOURCE on LINUX, DARWIN, or CYGWIN
+OS_COMBOS="PC:LINUX:${TEST_CPU}:0:release:GCC PC:DARWIN:${TEST_CPU}:0:release:CLANG PC:CYGWIN:${TEST_CPU}:0:release:GCC"
+OS_VARS="$(make NO_BANNER=1 vars HOST_CPU="$TEST_CPU" TARGET_COMBOS="$OS_COMBOS")"
+assert_str_not_grep "_XOPEN_SOURCE" "$OS_VARS"
+assert_str_not_grep "_BSD_SOURCE" "$OS_VARS"
+assert_str_not_grep "_GNU_SOURCE" "$OS_VARS"
+pass "standards_and_flags: target.mak does not force _XOPEN_SOURCE/_BSD_SOURCE/_GNU_SOURCE on LINUX, DARWIN, or CYGWIN"
