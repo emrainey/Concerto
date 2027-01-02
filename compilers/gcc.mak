@@ -210,6 +210,10 @@ $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.cc $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFIL
 	@echo [GCC] Compiling C++ $($(_MODULE)_CPP_STD) $$(notdir $$<)
 	$(Q)$(CP) -std=$($(_MODULE)_CPP_STD) $($(_MODULE)_CXXFLAGS) $(call $(_MODULE)_GCC_DEPS,$$*) $$< -o $$@ $(LOGGING)
 
+$(ODIR)/%$(OBJ_EXT): $(SDIR)/%.cxx $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFILE)
+	@echo [GCC] Compiling C++ $($(_MODULE)_CPP_STD) $$(notdir $$<)
+	$(Q)$(CP) -std=$($(_MODULE)_CPP_STD) $($(_MODULE)_CXXFLAGS) $(call $(_MODULE)_GCC_DEPS,$$*) $$< -o $$@ $(LOGGING)
+
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.S $(SDIR)/$(SUBMAKEFILE)
 	@echo [GCC] Assembling $$(notdir $$<)
 	$(Q)$(AS) $($(_MODULE)_AFLAGS) $(call $(_MODULE)_ASM_DEPS,$$*) $$< -o $$@ $(LOGGING)
@@ -227,6 +231,10 @@ $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.cpp $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFI
 	$(Q)$(CP) -std=$($(_MODULE)_CPP_STD) $($(_MODULE)_CXXFLAGS) -MMD -MF $(ODIR)/$$*.dep -MT '$(ODIR)/$$*$(OBJ_EXT)' $$< -o $$@ $(LOGGING)
 
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.cc $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFILE)
+	@echo [GCC] Compiling C++ $($(_MODULE)_CPP_STD) $$(notdir $$<)
+	$(Q)$(CP) -std=$($(_MODULE)_CPP_STD) $($(_MODULE)_CXXFLAGS) -MMD -MF $(ODIR)/$$*.dep -MT '$(ODIR)/$$*$(OBJ_EXT)' $$< -o $$@ $(LOGGING)
+
+$(ODIR)/%$(OBJ_EXT): $(SDIR)/%.cxx $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFILE)
 	@echo [GCC] Compiling C++ $($(_MODULE)_CPP_STD) $$(notdir $$<)
 	$(Q)$(CP) -std=$($(_MODULE)_CPP_STD) $($(_MODULE)_CXXFLAGS) -MMD -MF $(ODIR)/$$*.dep -MT '$(ODIR)/$$*$(OBJ_EXT)' $$< -o $$@ $(LOGGING)
 

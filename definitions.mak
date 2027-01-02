@@ -23,28 +23,41 @@ all-type-files-in-this = $(subst $(SDIR)/,,$(shell find $(SDIR)/$(2) -maxdepth 1
 endif
 
 # This finds files in a specific folder
-all-type-files-in = $(notdir $(wildcard $(2)/$(1)))
+all-type-files-in = $(notdir $(wildcard $(addprefix $(2)/,$(1))))
 
 # This finds all the files within and under a specific folder, producing relative paths to 
 # the $(SUBMAKEFILE) 
 all-type-files-under = $(subst $(RDIR)/,,$(call rwildcard,$(RDIR)/$(1),$(2)))
 all-java-files-under = $(subst $(RDIR)/,,$(call rwildcard,$(RDIR)/$(1),*.java))
 all-c-files-under    = $(subst $(RDIR)/,,$(call rwildcard,$(RDIR)/$(1),*.c))
-all-cpp-files-under  = $(subst $(RDIR)/,,$(call rwildcard,$(RDIR)/$(1),*.cpp))
+all-cpp-files-under  = $(subst $(RDIR)/,,$(call rwildcard,$(RDIR)/$(1),*.cpp *.cxx *.cc))
+all-cxx-files-under  = $(subst $(RDIR)/,,$(call rwildcard,$(RDIR)/$(1),*.cxx))
+all-cc-files-under   = $(subst $(RDIR)/,,$(call rwildcard,$(RDIR)/$(1),*.cc))
+all-h-files-under    = $(subst $(RDIR)/,,$(call rwildcard,$(RDIR)/$(1),*.h *.hpp *.hh))
+all-hpp-files-under  = $(subst $(RDIR)/,,$(call rwildcard,$(RDIR)/$(1),*.hpp))
+all-hh-files-under   = $(subst $(RDIR)/,,$(call rwildcard,$(RDIR)/$(1),*.hh))
 all-S-files-under    = $(subst $(RDIR)/,,$(call rwildcard,$(RDIR)/$(1),*.S))
 # This finds all the files within and under a folder of a specific type
 all-type-files = $(subst $(RDIR)/,,$(call rwildcard,$(RDIR),$(1)))
 
 all-java-files = $(call all-type-files,*.java)
 all-c-files    = $(call all-type-files,*.c)
-all-cpp-files  = $(call all-type-files,*.cpp)
-all-h-files    = $(call all-type-files,*.h)
+all-cpp-files  = $(call all-type-files,*.cpp *.cxx *.cc)
+all-cxx-files  = $(call all-type-files,*.cxx)
+all-cc-files   = $(call all-type-files,*.cc)
+all-h-files    = $(call all-type-files,*.h *.hpp *.hh)
+all-hpp-files  = $(call all-type-files,*.hpp)
+all-hh-files   = $(call all-type-files,*.hh)
 all-S-files    = $(call all-type-files,*.S)
 
 all-java-files-in = $(call all-type-files-in,*.java,$(1))
 all-c-files-in    = $(call all-type-files-in,*.c,$(1))
-all-cpp-files-in  = $(call all-type-files-in,*.cpp,$(1))
-all-h-files-in    = $(call all-type-files-in,*.h,$(1))
+all-cpp-files-in  = $(call all-type-files-in,*.cpp *.cxx *.cc,$(1))
+all-cxx-files-in  = $(call all-type-files-in,*.cxx,$(1))
+all-cc-files-in   = $(call all-type-files-in,*.cc,$(1))
+all-h-files-in    = $(call all-type-files-in,*.h *.hpp *.hh,$(1))
+all-hpp-files-in  = $(call all-type-files-in,*.hpp,$(1))
+all-hh-files-in   = $(call all-type-files-in,*.hh,$(1))
 all-S-files-in    = $(call all-type-files-in,*.S,$(1))
 
 ifeq ($(HOST_OS),Windows_NT)

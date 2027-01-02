@@ -12,7 +12,8 @@ mkdir -p "$PROJ/include" \
          "$PROJ/source/01_base" \
          "$PROJ/source/02_mid" \
          "$PROJ/source/03_dyn" \
-         "$PROJ/source/04_app"
+         "$PROJ/source/04_app" \
+         "$PROJ/source/05_cpp_exts/sub"
 
 cat > "$PROJ/Makefile" << EOF
 CONCERTO_ROOT := $CONCERTO_DIR
@@ -90,6 +91,76 @@ CFLAGS := $TEST_CFLAGS
 include \$(FINALE)
 EOF
 
+# 05_cpp_exts: verify file macros for .cpp, .cxx, .cc, .h, .hpp, .hh (issue #12)
+cat > "$PROJ/source/05_cpp_exts/a.hpp" << 'EOF'
+#pragma once
+int cpp_a(void);
+EOF
+cat > "$PROJ/source/05_cpp_exts/b.hh" << 'EOF'
+#pragma once
+int cpp_b(void);
+EOF
+cat > "$PROJ/source/05_cpp_exts/sub/c.h" << 'EOF'
+#pragma once
+int cpp_c(void);
+EOF
+cat > "$PROJ/source/05_cpp_exts/a.cpp" << 'EOF'
+#include "a.hpp"
+int cpp_a(void) { return 1; }
+EOF
+cat > "$PROJ/source/05_cpp_exts/b.cxx" << 'EOF'
+#include "b.hh"
+int cpp_b(void) { return 2; }
+EOF
+cat > "$PROJ/source/05_cpp_exts/sub/c.cc" << 'EOF'
+#include "sub/c.h"
+int cpp_c(void) { return 3; }
+EOF
+cat > "$PROJ/source/05_cpp_exts/concerto.mak" << EOF
+include \$(PRELUDE)
+TARGET := cppexts
+TARGETTYPE := library
+CPPSOURCES := \$(call all-cpp-files)
+_CHK_CXX := \$(strip \$(call all-cxx-files))
+_CHK_CC  := \$(strip \$(call all-cc-files))
+_CHK_H   := \$(sort \$(call all-h-files))
+_CHK_HPP := \$(strip \$(call all-hpp-files))
+_CHK_HH  := \$(strip \$(call all-hh-files))
+_CHK_IN  := \$(sort \$(call all-cpp-files-in,\$(SDIR)))
+_CHK_HIN := \$(sort \$(call all-h-files-in,\$(SDIR)))
+_CHK_UND := \$(strip \$(call all-cpp-files-under,sub))
+_CHK_HUND := \$(strip \$(call all-h-files-under,sub))
+ifneq (\$(_CHK_CXX),b.cxx)
+\$(error Expected all-cxx-files=b.cxx, got \$(_CHK_CXX))
+endif
+ifneq (\$(_CHK_CC),sub/c.cc)
+\$(error Expected all-cc-files=sub/c.cc, got \$(_CHK_CC))
+endif
+ifneq (\$(_CHK_H),a.hpp b.hh sub/c.h)
+\$(error Expected all-h-files='a.hpp b.hh sub/c.h', got '\$(_CHK_H)')
+endif
+ifneq (\$(_CHK_HPP),a.hpp)
+\$(error Expected all-hpp-files=a.hpp, got \$(_CHK_HPP))
+endif
+ifneq (\$(_CHK_HH),b.hh)
+\$(error Expected all-hh-files=b.hh, got \$(_CHK_HH))
+endif
+ifneq (\$(_CHK_IN),a.cpp b.cxx)
+\$(error Expected all-cpp-files-in='a.cpp b.cxx', got '\$(_CHK_IN)')
+endif
+ifneq (\$(_CHK_HIN),a.hpp b.hh)
+\$(error Expected all-h-files-in='a.hpp b.hh', got '\$(_CHK_HIN)')
+endif
+ifneq (\$(_CHK_UND),sub/c.cc)
+\$(error Expected all-cpp-files-under=sub/c.cc, got \$(_CHK_UND))
+endif
+ifneq (\$(_CHK_HUND),sub/c.h)
+\$(error Expected all-h-files-under=sub/c.h, got \$(_CHK_HUND))
+endif
+CFLAGS := $TEST_CFLAGS
+include \$(FINALE)
+EOF
+
 cd "$PROJ"
 OUT="$TEST_OUT_REL"
 
@@ -107,7 +178,11 @@ assert_file "$OUT/libbase.a"
 assert_file "$OUT/libmid.a"
 assert_file "$OUT/libdyn${TEST_DSO_EXT}"
 assert_exec "$OUT/calcapp"
-pass "core: full build with static, transitive static, and shared libs"
+assert_file "$OUT/libcppexts.a"
+nm "$OUT/libcppexts.a" | grep -q "cpp_a" || fail "Expected cpp_a in libcppexts.a"
+nm "$OUT/libcppexts.a" | grep -q "cpp_b" || fail "Expected cpp_b in libcppexts.a"
+nm "$OUT/libcppexts.a" | grep -q "cpp_c" || fail "Expected cpp_c in libcppexts.a"
+pass "core: full build with static, transitive static, shared libs, and .cpp/.cxx/.cc/.hpp/.hh macros"
 
 # 3. make clean & make scrub
 make NO_BANNER=1 clean

@@ -158,6 +158,10 @@ $(ODIR)/%.xml: $(SDIR)/%.cc $(ODIR)/.gitignore $(SDIR)/$(SUBMAKEFILE)
 $(ODIR)/%.xml: $(SDIR)/%.cpp $(ODIR)/.gitignore $(SDIR)/$(SUBMAKEFILE)
 	@echo [CLANG++] Analyzing C++ $$(notdir $$<)
 	$(Q)$(CP) --analyze -std=$($(_MODULE)_CPP_STD) $($(_MODULE)_CXXFLAGS) $$< -o $$@
+
+$(ODIR)/%.xml: $(SDIR)/%.cxx $(ODIR)/.gitignore $(SDIR)/$(SUBMAKEFILE)
+	@echo [CLANG++] Analyzing C++ $$(notdir $$<)
+	$(Q)$(CP) --analyze -std=$($(_MODULE)_CPP_STD) $($(_MODULE)_CXXFLAGS) $$< -o $$@
 endef
 
 define $(_MODULE)_COMPILE_TOOLS
@@ -170,6 +174,10 @@ $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.cpp $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFI
 	$(Q)$(CP) -std=$($(_MODULE)_CPP_STD) $($(_MODULE)_CXXFLAGS) -MMD -MF $(ODIR)/$$*.dep -MT '$(ODIR)/$$*$(OBJ_EXT)' $$< -o $$@ $(LOGGING)
 
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.cc $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFILE)
+	@echo [CLANG++] Compiling C++ $($(_MODULE)_CPP_STD) $$(notdir $$<)
+	$(Q)$(CP) -std=$($(_MODULE)_CPP_STD) $($(_MODULE)_CXXFLAGS) -MMD -MF $(ODIR)/$$*.dep -MT '$(ODIR)/$$*$(OBJ_EXT)' $$< -o $$@ $(LOGGING)
+
+$(ODIR)/%$(OBJ_EXT): $(SDIR)/%.cxx $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFILE)
 	@echo [CLANG++] Compiling C++ $($(_MODULE)_CPP_STD) $$(notdir $$<)
 	$(Q)$(CP) -std=$($(_MODULE)_CPP_STD) $($(_MODULE)_CXXFLAGS) -MMD -MF $(ODIR)/$$*.dep -MT '$(ODIR)/$$*$(OBJ_EXT)' $$< -o $$@ $(LOGGING)
 

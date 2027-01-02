@@ -161,6 +161,11 @@ $(ODIR)/%.dep: $(SDIR)/%.cc $(SDIR)/$(SUBMAKEFILE) $(ODIR)/.gitignore
 	$(Q)$(NVCC) --generate-dependencies $($(_MODULE)_INCLUDES) $$< > $$@
 	-include $$@
 
+$(ODIR)/%.dep: $(SDIR)/%.cxx $(SDIR)/$(SUBMAKEFILE) $(ODIR)/.gitignore
+	@echo [NVCC] Dependencies for $$(notdir $$<)
+	$(Q)$(NVCC) --generate-dependencies $($(_MODULE)_INCLUDES) $$< > $$@
+	-include $$@
+
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.c $(ODIR)/%.dep $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFILE)
 	@echo [NVCC] Compiling C $($(_MODULE)_C_STD) $$(notdir $$<)
 	$(Q)$(NVCC) --std=$($(_MODULE)_C_STD) -dc $($(_MODULE)_CFLAGS) $$< -o $$@ $(LOGGING)
@@ -174,6 +179,10 @@ $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.cpp $(ODIR)/%.dep $($(_MODULE)_DEP_HEADERS) $(SDI
 	$(Q)$(NVCC) --std=$($(_MODULE)_CPP_STD) -dc $($(_MODULE)_CXXFLAGS) $$< -o $$@ $(LOGGING)
 
 $(ODIR)/%$(OBJ_EXT): $(SDIR)/%.cc $(ODIR)/%.dep $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFILE)
+	@echo [NVCC] Compiling C++ $($(_MODULE)_CPP_STD) $$(notdir $$<)
+	$(Q)$(NVCC) --std=$($(_MODULE)_CPP_STD) -dc $($(_MODULE)_CXXFLAGS) $$< -o $$@ $(LOGGING)
+
+$(ODIR)/%$(OBJ_EXT): $(SDIR)/%.cxx $(ODIR)/%.dep $($(_MODULE)_DEP_HEADERS) $(SDIR)/$(SUBMAKEFILE)
 	@echo [NVCC] Compiling C++ $($(_MODULE)_CPP_STD) $$(notdir $$<)
 	$(Q)$(NVCC) --std=$($(_MODULE)_CPP_STD) -dc $($(_MODULE)_CXXFLAGS) $$< -o $$@ $(LOGGING)
 
