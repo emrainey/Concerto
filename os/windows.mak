@@ -33,6 +33,9 @@ uninstall::
 endef
 
 define $(_MODULE)_INSTALL
+installdirs::
+	-$(Q)$(MKDIR) $(call PATH_CONV,$($(_MODULE)_INSTALL_DIR)) $(QUIET)
+
 install:: $($(_MODULE)_BIN)
 	@echo Installing $($(_MODULE)_BIN) to $($(_MODULE)_INSTALL_DIR)
 	-$(Q)$(MKDIR) $(call PATH_CONV,$($(_MODULE)_INSTALL_DIR)) $(QUIET)
@@ -64,6 +67,9 @@ uninstall::
 endef
 
 define $(_MODULE)_INSTALL
+installdirs::
+	-$(Q)$(MKDIR) $(call PATH_CONV,$($(_MODULE)_INSTALL_DIR)) $(QUIET)
+
 install:: $($(_MODULE)_BIN)
 	@echo Installing $($(_MODULE)_BIN) to $($(_MODULE)_INSTALL_DIR)
 	-$(Q)$(MKDIR) $(call PATH_CONV,$($(_MODULE)_INSTALL_DIR)) $(QUIET)
@@ -91,6 +97,9 @@ uninstall::
 endef
 
 define $(_MODULE)_INSTALL
+installdirs::
+	-$(Q)$(MKDIR) $(call PATH_CONV,$($(_MODULE)_INSTALL_DIR)) $(QUIET)
+
 install:: $($(_MODULE)_BIN)
 	@echo Installing $($(_MODULE)_BIN) to $($(_MODULE)_INSTALL_DIR)
 	-$(Q)$(MKDIR) $(call PATH_CONV,$($(_MODULE)_INSTALL_DIR)) $(QUIET)

@@ -14,6 +14,8 @@
 
 ifneq ($(filter $(TARGET_OS),LINUX CYGWIN DARWIN),)
 
+DIST_MODULES += $(_MODULE)
+
 PKG_EXT := .tar.bz2
 
 $(_MODULE)_PKG_NAME    := $(subst _,-,$($(_MODULE)_TARGET))
@@ -63,8 +65,10 @@ $($(_MODULE)_PKG_INC)/$(notdir $(inc)): $(inc) $($(_MODULE)_PKG_INC)/.gitignore
 
 build:: $($(_MODULE)_BIN)
 
+dist:: $($(_MODULE)_BIN)
+
 $($(_MODULE)_BIN): $($(_MODULE)_OBJS)
-	$(Q)cd $($(_MODULE)_PKG_FLDR) && tar cjf $$(notdir $$@) $$(subst $($(_MODULE)_PKG_FLDR),.,$$^)
+	$(Q)cd $($(_MODULE)_PKG_FLDR) && tar cjf $$@ $$(subst $($(_MODULE)_PKG_FLDR),.,$$^)
 	@echo Packaging $$(notdir $$@)
 endef
 

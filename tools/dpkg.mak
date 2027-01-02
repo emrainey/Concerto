@@ -22,6 +22,8 @@ $(info CHECK_DPKG=$(CHECK_DPKG))
 endif
 ifneq ($(CHECK_DPKG),)
 
+DIST_MODULES += $(_MODULE)
+
 PKG_EXT := .deb
 PKG_SCRIPTS := preinst postinst prerm postrm
 
@@ -140,6 +142,8 @@ endif
 	$(Q)echo "Provides: $($(_MODULE)_TARGET)" >> $$@
 
 build:: $($(_MODULE)_BIN)
+
+dist:: $($(_MODULE)_BIN)
 
 $($(_MODULE)_BIN): $($(_MODULE)_PKG_CFG)/$($(_MODULE)_CFG) $($(_MODULE)_PKG_DEPS)
 	-$(Q)find $($(_MODULE)_ODIR) -name ".gitignore" -exec rm {} \;

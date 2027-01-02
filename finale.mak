@@ -88,10 +88,11 @@ $(_MODULE)_INSTALL_PATH := $(call norm_path,$(INSTALL_PATH))
 # Create a big list of all sources files
 $(_MODULE)_SRCS := $(strip $(CSOURCES) $(CPPSOURCES) $(ASSEMBLY) $(SOURCES))
 
-ifneq ($(SKIPBUILD),1)
-
 NEEDS_COMPILER:=
 NEEDS_INSTALL :=
+
+ifneq ($(SKIPBUILD),1)
+
 ifeq ($($(_MODULE)_TYPE),library)
 	NEEDS_COMPILER=1
 	# no install for libs
@@ -274,6 +275,25 @@ endif
 endef
 
 $(eval $(call $(_MODULE)_TESTCASE))
+
+ifeq ($(NEEDS_INSTALL),1)
+INSTALLCHECK_MODULES += $(_MODULE)
+.PHONY: $(_MODULE).installcheck
+$(_MODULE)_INST_LIBDIR := $(call join_destdir,$(_USER_DESTDIR),$($(_MODULE)_INSTALL_LIB))
+define $(_MODULE)_INSTALLCHECK
+$(_MODULE).installcheck::
+	$(PRINT) Checking installed $(if $(TEST_RUNNER),$(TEST_RUNNER) )$($(_MODULE)_INSTALL_DIR)/$($(_MODULE)_TESTPRGM) $($(_MODULE)_TESTOPTS)
+ifeq ($(HOST_OS),Windows_NT)
+	$(Q)cd $($(_MODULE)_TESTPATH) && PATH=$(PATH)\;$($(_MODULE)_INST_LIBDIR) $(TEST_RUNNER) "$($(_MODULE)_INSTALL_DIR)/$($(_MODULE)_TESTPRGM)" $($(_MODULE)_TESTOPTS)
+else ifeq ($(HOST_OS),DARWIN)
+	$(Q)cd $($(_MODULE)_TESTPATH) && DYLD_LIBRARY_PATH="$($(_MODULE)_INST_LIBDIR)" $(TEST_RUNNER) "$($(_MODULE)_INSTALL_DIR)/$($(_MODULE)_TESTPRGM)" $($(_MODULE)_TESTOPTS)
+else
+	$(Q)cd $($(_MODULE)_TESTPATH) && LD_LIBRARY_PATH="$($(_MODULE)_INST_LIBDIR)" $(TEST_RUNNER) "$($(_MODULE)_INSTALL_DIR)/$($(_MODULE)_TESTPRGM)" $($(_MODULE)_TESTOPTS)
+endif
+endef
+
+$(eval $(call $(_MODULE)_INSTALLCHECK))
+endif
 endif
 
 ifeq ($(COVERAGE),1)

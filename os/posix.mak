@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+_STRIP_CMD := $(if $(strip $(STRIP)),$(STRIP),$(CROSS_COMPILE)strip)
+
 ifeq ($($(_MODULE)_TYPE),dsmo)
 
 ifneq ($($(_MODULE)_INSTALL_PATH),)
@@ -23,6 +25,11 @@ endif
 $(_MODULE)_LN_DSO        := $(CD) "$($(_MODULE)_TDIR)" && $(LINK) "$($(_MODULE)_OUT).$($(_MODULE)_VERSION)" "$($(_MODULE)_OUT)"
 $(_MODULE)_LN_INST_DSO   := $(CD) "$($(_MODULE)_INSTALL_DIR)" && $(LINK) "$($(_MODULE)_OUT).$($(_MODULE)_VERSION)" "$($(_MODULE)_OUT)"
 $(_MODULE)_INSTALL_DSO   := $(INSTALL) "$($(_MODULE)_BIN).$($(_MODULE)_VERSION)" "$($(_MODULE)_INSTALL_DIR)/$($(_MODULE)_OUT).$($(_MODULE)_VERSION)"
+ifeq ($(TARGET_OS),DARWIN)
+$(_MODULE)_STRIP_DSO     := $(_STRIP_CMD) -x "$($(_MODULE)_INSTALL_DIR)/$($(_MODULE)_OUT).$($(_MODULE)_VERSION)"
+else
+$(_MODULE)_STRIP_DSO     := $(_STRIP_CMD) --strip-unneeded "$($(_MODULE)_INSTALL_DIR)/$($(_MODULE)_OUT).$($(_MODULE)_VERSION)"
+endif
 $(_MODULE)_UNINSTALL_DSO := $(CLEAN) "$($(_MODULE)_INSTALL_DIR)/$($(_MODULE)_OUT)"
 $(_MODULE)_UNLN_DSO      := $(CLEAN) "$($(_MODULE)_BIN).$($(_MODULE)_VERSION)"
 $(_MODULE)_UNLN_INST_DSO := $(CLEAN) "$($(_MODULE)_INSTALL_DIR)/$($(_MODULE)_OUT).$($(_MODULE)_VERSION)"
@@ -35,11 +42,18 @@ uninstall::
 endef
 
 define $(_MODULE)_INSTALL
+installdirs::
+	$(Q)$(MKDIR) "$($(_MODULE)_INSTALL_DIR)"
+
 install:: $($(_MODULE)_BIN)
 	@echo Installing $($(_MODULE)_BIN) to $($(_MODULE)_INSTALL_DIR)
 	$(Q)$(MKDIR) "$($(_MODULE)_INSTALL_DIR)"
 	$(Q)$(call $(_MODULE)_INSTALL_DSO)
 	$(Q)$(call $(_MODULE)_LN_INST_DSO)
+
+install-strip:: install
+	@echo Stripping $($(_MODULE)_INSTALL_DIR)/$($(_MODULE)_OUT).$($(_MODULE)_VERSION)
+	$(Q)$(call $(_MODULE)_STRIP_DSO)
 endef
 
 define $(_MODULE)_CLEAN_LNK
@@ -58,6 +72,7 @@ endif
 
 $(_MODULE)_ATTRIB_EXE    := $(SET_EXEC) "$($(_MODULE)_BIN)"
 $(_MODULE)_INSTALL_EXE   := $(INSTALL) "$($(_MODULE)_BIN)" "$($(_MODULE)_INSTALL_DIR)/$($(_MODULE)_OUT)"
+$(_MODULE)_STRIP_EXE     := $(_STRIP_CMD) "$($(_MODULE)_INSTALL_DIR)/$($(_MODULE)_OUT)"
 $(_MODULE)_UNINSTALL_EXE := $(CLEAN) "$($(_MODULE)_INSTALL_DIR)/$($(_MODULE)_OUT)"
 
 define $(_MODULE)_UNINSTALL
@@ -67,11 +82,18 @@ uninstall::
 endef
 
 define $(_MODULE)_INSTALL
+installdirs::
+	$(Q)$(MKDIR) "$($(_MODULE)_INSTALL_DIR)"
+
 install:: $($(_MODULE)_BIN)
 	@echo Installing $($(_MODULE)_BIN) to $($(_MODULE)_INSTALL_DIR)
 	$(Q)$(MKDIR) "$($(_MODULE)_INSTALL_DIR)"
 	$(Q)$(call $(_MODULE)_INSTALL_EXE)
 	$(Q)$(call $(_MODULE)_ATTRIB_EXE)
+
+install-strip:: install
+	@echo Stripping $($(_MODULE)_INSTALL_DIR)/$($(_MODULE)_OUT)
+	$(Q)$(call $(_MODULE)_STRIP_EXE)
 endef
 
 else ifeq ($($(_MODULE)_TYPE),prebuilt)
@@ -94,6 +116,9 @@ uninstall::
 endef
 
 define $(_MODULE)_INSTALL
+installdirs::
+	$(Q)$(MKDIR) "$($(_MODULE)_INSTALL_DIR)"
+
 install:: $($(_MODULE)_BIN)
 	@echo Installing $($(_MODULE)_BIN) to $($(_MODULE)_INSTALL_DIR)
 	$(Q)$(MKDIR) "$($(_MODULE)_INSTALL_DIR)"

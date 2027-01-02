@@ -97,10 +97,19 @@ TARGET_MAKEFILES := $(filter %/$(SUBMAKEFILE),$(sort $(foreach d,$(DIRECTORIES),
 MODULES:=
 CONCERTO_TARGETS :=
 TESTABLE_MODULES :=
+INSTALLCHECK_MODULES :=
 MEMCHECK_MODULES :=
 COVERAGE_MODULES :=
+DIST_MODULES :=
 CONCERTO_VARIABLES :=
 CONCERTO_COMPILERS := GCC CLANG CL RVCT CGT6X CGTPRU QCC TMS470 TIARMCGT NVCC
+
+# Tools/defaults for standard GNU Make targets
+ETAGS ?= etags
+DIST_NAME ?= $(notdir $(HOST_ROOT))$(if $(strip $(SCM_VERSION)),-$(strip $(SCM_VERSION)))
+_TAG_DIRS = $(wildcard $(DIRECTORIES) include)
+_TAG_EXTS := *.c *.cpp *.cc *.cxx *.h *.hpp *.hh *.S *.s *.java *.cu *.cl
+_TAG_FILES = $(sort $(foreach d,$(_TAG_DIRS),$(foreach ext,$(_TAG_EXTS),$(call rwildcard,$(d)/,$(ext)))))
 
 # Enable coverage automatically when invoking coverage targets
 ifneq ($(filter coverage clean_coverage,$(MAKECMDGOALS)),)
@@ -144,7 +153,12 @@ include $(CONCERTO_ROOT)/combo_filters.mak
 $(foreach TARGET_COMBO,$(TARGET_COMBOS),$(eval $(call CONCERTO_BUILD)))
 
 ifndef NO_TARGETS
-.PHONY: all dir depend build install uninstall clean clean_target outputs modules targets scrub vars test tests memcheck valgrind coverage clean_coverage docs clean_docs pdf
+.PHONY: all dir depend build install install-strip installdirs uninstall \
+        clean clean_target mostlyclean distclean maintainer-clean scrub \
+        outputs modules targets vars release dist TAGS \
+        test tests check installcheck memcheck valgrind coverage clean_coverage \
+        docs clean_docs html pdf latex clean_latex analysis \
+        todo fixme bugs help
 
 depend::
 
@@ -152,9 +166,44 @@ all:: build
 
 build:: dir depend
 
+installdirs::
+
 install:: build
 
+install-strip:: install
+
 uninstall::
+
+mostlyclean:: clean
+
+distclean:: scrub
+
+maintainer-clean:: distclean
+	$(if $(wildcard $(HOST_ROOT)/TAGS),$(Q)$(CLEAN) $(call PATH_CONV,$(HOST_ROOT)/TAGS))
+
+html::
+
+pdf::
+
+docs::
+
+clean_docs::
+
+latex::
+
+clean_latex::
+
+ifeq ($(strip $(DIST_MODULES)),)
+dist::
+	$(PRINT) Creating source archive $(BUILD_OUTPUT)/$(DIST_NAME).tar.gz
+	$(Q)$(MKDIR) $(call PATH_CONV,$(BUILD_OUTPUT))
+	$(Q)tar --exclude=$(BUILD_OUTPUT) --exclude=.git --exclude=.svn --exclude=TAGS -czf "$(HOST_ROOT)/$(BUILD_OUTPUT)/$(DIST_NAME).tar.gz" -C "$(HOST_ROOT)" .
+else
+dist::
+endif
+
+TAGS:
+	$(if $(_TAG_FILES),$(Q)$(ETAGS) -o "$(HOST_ROOT)/TAGS" $(_TAG_FILES),$(PRINT) No source files found for TAGS)
 
 outputs:: $(foreach mod,$(MODULES),$(mod)_output)
 
@@ -188,6 +237,10 @@ tests::
 	$(foreach mod,$(TESTABLE_MODULES),$(info $(mod).test))
 
 test:: $(foreach mod,$(TESTABLE_MODULES),$(mod).test)
+
+check:: test
+
+installcheck:: $(foreach mod,$(INSTALLCHECK_MODULES),$(mod).installcheck)
 
 memcheck:: $(foreach mod,$(MEMCHECK_MODULES),$(mod).memcheck)
 
@@ -227,13 +280,21 @@ help:
 	$(PRINT) " $$ $(MAKE) all"
 	$(PRINT) " # Installs built outputs (use PREFIX=~/.local or DESTDIR=/path to customize)"
 	$(PRINT) " $$ $(MAKE) install"
+	$(PRINT) " # Installs built outputs and strips installed executables/shared libraries"
+	$(PRINT) " $$ $(MAKE) install-strip"
+	$(PRINT) " # Creates install destination directories"
+	$(PRINT) " $$ $(MAKE) installdirs"
 	$(PRINT) " # Uninstalls built outputs from install folders"
 	$(PRINT) " $$ $(MAKE) uninstall"
-	$(PRINT) " # Removes build outputs only"
+	$(PRINT) " # Removes build outputs only (alias: mostlyclean)"
 	$(PRINT) " $$ $(MAKE) clean"
-	$(PRINT) " # Removes $(BUILD_OUTPUT)/ folder completely." 
+	$(PRINT) " # Removes $(BUILD_OUTPUT)/ folder completely (aliases: distclean, maintainer-clean)" 
 	$(PRINT) " $$ $(MAKE) scrub"
-	$(PRINT) " # Builds all Doxygen Documentation targets"
+	$(PRINT) " # Builds distribution packages (tar/deb modules) or a source archive"
+	$(PRINT) " $$ $(MAKE) dist"
+	$(PRINT) " # Generates an etags TAGS table for project sources"
+	$(PRINT) " $$ $(MAKE) TAGS"
+	$(PRINT) " # Builds all Doxygen Documentation targets (use 'html' or 'pdf' for single formats)"
 	$(PRINT) " $$ $(MAKE) docs"
 	$(PRINT) " # Removes all Doxygen Documentation only." 
 	$(PRINT) " $$ $(MAKE) clean_docs"
@@ -251,8 +312,10 @@ help:
 	$(PRINT) " $$ $(MAKE) bugs"
 	$(PRINT) " # Show any test targets which can be called"
 	$(PRINT) " $$ $(MAKE) tests"
-	$(PRINT) " # Run all testable targets (optionally under TEST_RUNNER=...)"
+	$(PRINT) " # Run all testable targets (alias: check; optionally under TEST_RUNNER=...)"
 	$(PRINT) " $$ $(MAKE) test"
+	$(PRINT) " # Run tests against installed executables/libraries (after 'make install')"
+	$(PRINT) " $$ $(MAKE) installcheck"
 	$(PRINT) " # Run native test targets under memory checker (valgrind / leaks)"
 	$(PRINT) " $$ $(MAKE) memcheck"
 	$(PRINT) " # Build with coverage instrumentation, run tests, and generate gcov reports"

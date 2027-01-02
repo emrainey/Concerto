@@ -96,19 +96,23 @@ $(ODIR)/%.bib: $(SDIR)/%.bib $(ODIR)/.gitignore $(ODIR)/.gitignore
 	@echo [COPY] $$(notdir $$<)
 	$(Q)$(COPY) $$< $$@
 
-$(ODIR)/%.pdf: $(ODIR)/%.tex $($(_MODULE)_OBJS) $(ODIR)/.gitignore
+$(ODIR)/%.pdf: $(ODIR)/%.tex $(filter-out $(TEX_OBJS),$($(_MODULE)_OBJS)) $(ODIR)/.gitignore
 	@echo [TEX] $$(notdir $$<)
 	$(Q)cd $(ODIR);$(PDFLATEX) $(DFLAGS) -shell-escape -output-format=pdf --output-directory=$(ODIR) $$<
+ifneq ($(strip $(BIBFILES)),)
 	@echo [BIB] Fixing bibliography
 	$(Q)cd $(ODIR);$(BIBTEX) $$(basename $$(notdir $$<))
 	@echo [TEX] $$(notdir $$<) Post-bib-fixup
 	$(Q)cd $(ODIR);$(PDFLATEX) $(DFLAGS) -shell-escape -output-format=pdf --output-directory=$(ODIR) $$<
 	$(Q)cd $(ODIR);$(PDFLATEX) $(DFLAGS) -shell-escape -output-format=pdf --output-directory=$(ODIR) $$<
+endif
 
 $(ODIR)/$(PDFNAME): $(TEX_OBJS)
 	$(Q)$(COPY) $$< $$@
 
 latex:: $($(_MODULE)_BIN)
+
+pdf:: $($(_MODULE)_BIN)
 
 clean_latex::
 	$(Q)rm $($(_MODULE)_OBJS) $($(_MODULE)_BIN)

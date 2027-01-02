@@ -105,6 +105,10 @@ $($(_MODULE)_BIN):: $(_MODULE)_docs
 docs:: $(_MODULE)_docs
 	$(Q)echo Building docs for $(_MODULE)
 
+html:: $($(_MODULE)_HTML)
+
+pdf:: $($(_MODULE)_PDF)
+
 clean_docs::
 	$(Q)$(CLEANDIR) $(TARGET_DOC)/$(_MODULE)/latex
 	$(Q)$(CLEANDIR) $(TARGET_DOC)/$(_MODULE)/html
