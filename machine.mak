@@ -42,8 +42,10 @@ else ifneq ($(filter $($(1)_CPU),ARM M3 M4 A8 A8F A9 A9F A15 A15F armv7l),)
     $(1)_FAMILY=ARM
     $(1)_ARCH=32
     $(1)_ENDIAN=LITTLE
-else ifneq ($(filter $($(1)_CPU),ARM64 aarch64 A53 A54 A57),)
-    ifeq ($(HOST_CPU),$($(1)_CPU))
+else ifneq ($(filter $($(1)_CPU),ARM64 arm64 aarch64 A53 A54 A57),)
+    ifeq ($(HOST_OS),DARWIN)
+        HOST_PLATFORM=PC
+    else ifeq ($(HOST_CPU),$($(1)_CPU))
         HOST_PLATFORM=DEVBOARD
     else
         HOST_PLATFORM=PC

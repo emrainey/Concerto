@@ -22,12 +22,17 @@ JAVA := java
 
 ###############################################################################
 
-$(_MODULE)_BIN       := $(TDIR)/$($(_MODULE)_TARGET).jar
-$(_MODULE)_JAVA_LIBS += $(JAVA_LIBS)
+$(_MODULE)_OUT       := $($(_MODULE)_TARGET).jar
+$(_MODULE)_BIN       := $(TDIR)/$($(_MODULE)_OUT)
+$(_MODULE)_JAVA_LIBS := $(strip $(JAVA_LIBS))
 $(_MODULE)_SRCS      := $(strip $($(_MODULE)_SRCS) $(JSOURCES))
 $(_MODULE)_CLASSES   := $(patsubst %.java,%.class,$(JSOURCES))
 $(_MODULE)_OBJS      := $(foreach cls,$($(_MODULE)_CLASSES),$(ODIR)/$(cls))
 $(_MODULE)_PKGS      := $(sort $(foreach cls,$($(_MODULE)_CLASSES),$(dir $(cls))))
+$(_MODULE)_SHARED_LIBS := $(foreach lib,$(SHARED_LIBS),$(TDIR)/$(LIB_PRE)$(lib)$(DSO_EXT))
+ifeq ($(BUILD_MULTI_PROJECT),1)
+$(_MODULE)_SHARED_LIBS += $(foreach lib,$(SYS_SHARED_LIBS),$(TDIR)/$(LIB_PRE)$(lib)$(DSO_EXT))
+endif
 
 #$(foreach cls,$($(_MODULE)_CLASSES),$(info $(_MODULE) needs cls $(cls)))
 #$(foreach obj,$($(_MODULE)_OBJS),$(info $(_MODULE) needs obj $(obj)))
@@ -52,16 +57,16 @@ $(info CLASSPATH=$($(_MODULE)_CLASSPATH))
 endif
 
 $(_MODULE)_CLASSPATH := $(subst $(SPACE),:,$($(_MODULE)_CLASSPATH))
-JC_OPTS              := -deprecation -classpath $($(_MODULE)_CLASSPATH) -sourcepath $(SDIR) -d $(ODIR)
+$(_MODULE)_JC_OPTS   := -deprecation -classpath $($(_MODULE)_CLASSPATH) -sourcepath $(SDIR) -d $(ODIR)
 
 ifeq ($(TARGET_BUILD),debug)
-JC_OPTS              += -g -verbose
+$(_MODULE)_JC_OPTS   += -g -verbose
 else ifeq ($(TARGET_BUILD),release)
-JC_OPTS              += -g:lines,vars
+$(_MODULE)_JC_OPTS   += -g:lines,vars
 else ifeq ($(TARGET_BUILD),production)
-JC_OPTS              += -g:none
+$(_MODULE)_JC_OPTS   += -g:none
 else ifeq ($(TARGET_BUILD),profiling)
-JC_OPTS              += -g
+$(_MODULE)_JC_OPTS   += -g
 endif
 
 $(_MODULE)_JAR_OPTS  := cvf
@@ -94,8 +99,14 @@ ifneq ($(strip $($(_MODULE)_ENTRY)),$(EMPTY))
 TESTABLE_MODULES     += $(_MODULE)
 define $(_MODULE)_JAVA_TEST
 .PHONY: $(_MODULE).test
-$(_MODULE).test: $($(_MODULE)_BIN)
-	$(Q)CLASSPATH=$(TDIR) $(JAVA) -jar $($(_MODULE)_BIN)
+$(_MODULE).test: $($(_MODULE)_BIN) $($(_MODULE)_SHARED_LIBS)
+ifeq ($(HOST_OS),Windows_NT)
+	$(Q)PATH=$(PATH)\;$(TDIR) CLASSPATH=$(TDIR) $(JAVA) -Djava.library.path=$(TDIR) -jar $($(_MODULE)_BIN)
+else ifeq ($(HOST_OS),DARWIN)
+	$(Q)DYLD_LIBRARY_PATH=$(TDIR) CLASSPATH=$(TDIR) $(JAVA) -Djava.library.path=$(TDIR) -jar $($(_MODULE)_BIN)
+else
+	$(Q)LD_LIBRARY_PATH=$(TDIR) CLASSPATH=$(TDIR) $(JAVA) -Djava.library.path=$(TDIR) -jar $($(_MODULE)_BIN)
+endif
 endef
 $(eval $(call $(_MODULE)_JAVA_TEST))
 endif
@@ -113,13 +124,13 @@ define $(_MODULE)_COMPILE_TOOLS
 $(foreach pkg,$($(_MODULE)_PKGS),
 $(ODIR)/$(pkg)%.class: $(SDIR)/$(pkg)%.java $(SDIR)/$(SUBMAKEFILE) $($(_MODULE)_JAVA_DEPS) $(ODIR)/.gitignore
 	$(PRINT) Compiling Java $$(notdir $$<)
-	$(Q)$(JAVAC) $(JC_OPTS) $$< $(LOGGING)
+	$(Q)$(JAVAC) $($(_MODULE)_JC_OPTS) $$< $(LOGGING)
 )
 
-$($(_MODULE)_BIN): $($(_MODULE)_OBJS) $($(_MODULE)_MANIFEST) $(SDIR)/$(SUBMAKEFILE) $(TDIR)/.gitignore
+$($(_MODULE)_BIN): $($(_MODULE)_OBJS) $($(_MODULE)_MANIFEST) $($(_MODULE)_SHARED_LIBS) $(SDIR)/$(SUBMAKEFILE) | $(TDIR)/.gitignore
 	$(PRINT) Jar-ing all package classes in $$(notdir $$@)
 	$(Q)$(JAR) $($(_MODULE)_JAR_OPTS) $($(_MODULE)_BIN) $($(_MODULE)_MANIFEST) -C $($(_MODULE)_ODIR) .
-	$(Q)$(JAR) -i $$@ $(LOGGING)
+	-$(Q)$(JAR) -i $$@ $(LOGGING)
 
 endef
 

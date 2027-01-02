@@ -18,6 +18,7 @@ Run a single test suite:
 ./tests/test_doxygen.sh
 ./tests/test_variables.sh
 ./tests/test_standards_and_flags.sh
+./tests/test_jni.sh
 ```
 
 ## Notes

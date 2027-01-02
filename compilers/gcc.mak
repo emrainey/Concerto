@@ -120,9 +120,11 @@ endif
 endif
 
 ifeq ($(TARGET_FAMILY),ARM)
+ifeq ($(TARGET_ARCH),32)
 $(_MODULE)_COPT += -mapcs -mno-sched-prolog -mno-thumb-interwork -marm
 ifeq ($(TARGET_OS),LINUX)
 $(_MODULE)_COPT += -mabi=aapcs-linux
+endif
 endif
 endif
 

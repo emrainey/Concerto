@@ -12,10 +12,10 @@ HOST_UNAME_M="$(uname -m)"
 case "$HOST_UNAME_S" in
     Darwin)
         TEST_OS="DARWIN"
-        TEST_CPU="x86_64"
+        TEST_CPU="$HOST_UNAME_M"
         TEST_COMPILER="CLANG"
-        TEST_CFLAGS="-arch x86_64 -Wno-missing-prototypes"
-        TEST_CC="clang -arch x86_64"
+        TEST_CFLAGS="-Wno-missing-prototypes"
+        TEST_CC="clang"
         TEST_DSO_EXT=".dylib"
         ;;
     Linux)

@@ -108,7 +108,11 @@ $(_MODULE)_LIBRARIES:= $(addprefix -L,$($(_MODULE)_LDIRS)) \
 $(_MODULE)_SYMBOLS	:= $(foreach sym,$($(_MODULE)_DEFS),$(if $(word 2,$(subst =,$(SPACE),$(sym))), --defsym $(sym),--defsym $(sym)=1))
 $(_MODULE)_AFLAGS   += $($(_MODULE)_INCLUDES) $($(_MODULE)_SYMBOLS) $(AFLAGS) $(CLANG_AFLAGS)
 ifeq ($(HOST_OS),DARWIN)
+ifneq ($(filter $(TARGET_CPU),ARM64 aarch64),)
+$(_MODULE)_LDFLAGS  := -arch arm64
+else
 $(_MODULE)_LDFLAGS  := -arch $(TARGET_CPU)
+endif
 endif
 $(_MODULE)_LDFLAGS  += $($(_MODULE)_LOPT)
 $(_MODULE)_CPLDFLAGS := $(foreach ldf,$($(_MODULE)_LDFLAGS),-Wl,$(ldf)) $($(_MODULE)_FRAMEWORKS) $($(_MODULE)_COPT)

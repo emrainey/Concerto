@@ -324,6 +324,9 @@ endif
 else ifeq ($($(_MODULE)_TYPE),jar)
 
 $(eval $(call $(_MODULE)_BUILD))
+$(if $($(_MODULE)_BIN), \
+	$(if $(RELEASE_DIR), \
+		$(eval $(call $(_MODULE)_copy_op, $($(_MODULE)_BIN), $(RELEASE_DIR)/lib)),))
 
 else ifneq ($(filter $($(_MODULE)_TYPE),deb tar),)
 
