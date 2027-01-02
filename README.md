@@ -5,6 +5,8 @@ What is it?
 -------------------
 Concerto is a simple single-pass, non-recursive, full dependency-managed Makefile system.
 
+For full documentation and examples of every supported module type, compiler flags/standards, plugins, and target combos, see the [Concerto GitHub Wiki](https://github.com/emrainey/Concerto/wiki) (including [Module Types](https://github.com/emrainey/Concerto/wiki/Module-Types), [Compilers and Flags](https://github.com/emrainey/Concerto/wiki/Compilers-and-Flags), and [Plugins and Variables](https://github.com/emrainey/Concerto/wiki/Plugins-and-Variables)).
+
 How it works
 -------------------
 Concerto looks for sub-makefiles called concerto.mak in the directories (and their corresponding subdirectories) specified by the `DIRECTORIES` variable. It will "include" each module's concerto.mak file into the overall build and resolve all build related macros associated with that module. In this way, it is "single pass" in that all concerto.mak makefiles are read once. The Concerto Build System makefiles like the `prelude.mak` and `finale.mak` (and submakefiles therein) are read once per module. These are used to define the make-target macros needed to establish the *full* depedency tree of the entire build system. 
