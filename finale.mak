@@ -117,6 +117,8 @@ else ifeq ($($(_MODULE)_TYPE),doxygen)
 	include $(CONCERTO_ROOT)/tools/doxygen.mak
 else ifeq ($($(_MODULE)_TYPE),latex)
 	include $(CONCERTO_ROOT)/tools/latex.mak
+else ifeq ($($(_MODULE)_TYPE),verilator)
+	include $(CONCERTO_ROOT)/tools/verilator.mak
 else ifeq ($($(_MODULE)_TYPE),prebuilt)
 	NEEDS_COMPILER=0
 	NEEDS_INSTALL=1
@@ -461,6 +463,13 @@ $(eval $(call $(_MODULE)_DOCUMENTS))
 else ifeq ($($(_MODULE)_TYPE),latex)
 
 # $($(_MODULE)_COMPILE_TOOLS) will pickup the rules
+
+else ifeq ($($(_MODULE)_TYPE),verilator)
+
+$(eval $(call $(_MODULE)_VERILATOR))
+$(if $($(_MODULE)_BIN), \
+	$(if $(RELEASE_DIR), \
+		$(eval $(call $(_MODULE)_copy_op, $($(_MODULE)_BIN), $(RELEASE_DIR)/bin)),))
 
 endif
 

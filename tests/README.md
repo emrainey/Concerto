@@ -24,6 +24,7 @@ Run a single test suite:
 ./tests/test_negative_compile.sh
 ./tests/test_install.sh
 ./tests/test_standard_targets.sh
+./tests/test_verilator.sh
 ```
 
 ## Notes

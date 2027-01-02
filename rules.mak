@@ -108,7 +108,7 @@ CONCERTO_COMPILERS := GCC CLANG CL RVCT CGT6X CGTPRU QCC TMS470 TIARMCGT NVCC
 ETAGS ?= etags
 DIST_NAME ?= $(notdir $(HOST_ROOT))$(if $(strip $(SCM_VERSION)),-$(strip $(SCM_VERSION)))
 _TAG_DIRS = $(wildcard $(DIRECTORIES) include)
-_TAG_EXTS := *.c *.cpp *.cc *.cxx *.h *.hpp *.hh *.S *.s *.java *.cu *.cl
+_TAG_EXTS := *.c *.cpp *.cc *.cxx *.h *.hpp *.hh *.S *.s *.java *.cu *.cl *.v *.sv *.vh *.svh
 _TAG_FILES = $(sort $(foreach d,$(_TAG_DIRS),$(foreach ext,$(_TAG_EXTS),$(call rwildcard,$(d)/,$(ext)))))
 
 # Enable coverage automatically when invoking coverage targets
@@ -158,6 +158,7 @@ ifndef NO_TARGETS
         outputs modules targets vars release dist TAGS \
         test tests check installcheck memcheck valgrind coverage clean_coverage \
         docs clean_docs html pdf latex clean_latex analysis \
+        lint schem schem_open clean_schem \
         todo fixme bugs help
 
 depend::
@@ -192,6 +193,14 @@ clean_docs::
 latex::
 
 clean_latex::
+
+lint::
+
+schem::
+
+schem_open::
+
+clean_schem::
 
 ifeq ($(strip $(DIST_MODULES)),)
 dist::
@@ -322,6 +331,10 @@ help:
 	$(PRINT) " $$ $(MAKE) coverage"
 	$(PRINT) " # Remove generated coverage reports"
 	$(PRINT) " $$ $(MAKE) clean_coverage"
+	$(PRINT) " # Lint Verilator RTL modules"
+	$(PRINT) " $$ $(MAKE) lint"
+	$(PRINT) " # Build RTL schematics via Verilator + ossschem (open with 'schem_open', clean with 'clean_schem')"
+	$(PRINT) " $$ $(MAKE) schem"
 	$(PRINT)
 	$(PRINT) "Concerto Environment Variables (can be passed on command line too)"
 	$(PRINT) "BUILD_DEBUG=1 - sets SHOW_COMMANDS and SHOW_MAKEDEBUG" 
@@ -337,6 +350,8 @@ help:
 	$(PRINT) "PREFIX=<dir> - Base install prefix (e.g. ~/.local, /usr/local); sets default INSTALL_BIN, INSTALL_LIB, INSTALL_INC"
 	$(PRINT) "DESTDIR=<dir> - Staging root prepended to install/uninstall paths"
 	$(PRINT) "INSTALL_BIN / INSTALL_LIB / INSTALL_INC - Override individual install subdirectories"
+	$(PRINT) "VERILATOR=<cmd> - Verilator binary for TARGETTYPE := verilator (default: verilator)"
+	$(PRINT) "OSSSCHEM=<cmd> - ossschem binary for 'make schem' / 'make schem_open' (default: ossschem or ~/.local/bin/ossschem)"
 	$(PRINT)
 	$(PRINT) "Overridible Concerto Variables:"
 	$(PRINT) "HOST_ROOT - the path to the root of build system to scan for $(SUBMAKEFILE). Defaults to the 'abspath' current directory."
