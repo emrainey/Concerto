@@ -93,9 +93,25 @@ ifdef QCONF_OVERRIDE
     include $(QCONF_OVERRIDE)
 endif
 
+# Restore user/environment install overrides before each combo's target.mak
+PREFIX      := $(_USER_PREFIX)
+INSTALL_BIN := $(_USER_INSTALL_BIN)
+INSTALL_LIB := $(_USER_INSTALL_LIB)
+INSTALL_INC := $(_USER_INSTALL_INC)
+
 # Include target definition
 include $(BUILD_TARGET)
 # Some of the target definitions may override the COMBO settings
+
+# Resolve effective install locations for this combo:
+# Precedence: user INSTALL_* > user PREFIX/* > target.mak INSTALL_* > target.mak PREFIX/*
+_COMBO_PREFIX      := $(call norm_path,$(PREFIX))
+_COMBO_INSTALL_BIN := $(if $(_USER_INSTALL_BIN),$(_USER_INSTALL_BIN),$(if $(_USER_PREFIX),$(_USER_PREFIX)/bin,$(if $(strip $(INSTALL_BIN)),$(call norm_path,$(INSTALL_BIN)),$(if $(_COMBO_PREFIX),$(_COMBO_PREFIX)/bin))))
+_COMBO_INSTALL_LIB := $(if $(_USER_INSTALL_LIB),$(_USER_INSTALL_LIB),$(if $(_USER_PREFIX),$(_USER_PREFIX)/lib,$(if $(strip $(INSTALL_LIB)),$(call norm_path,$(INSTALL_LIB)),$(if $(_COMBO_PREFIX),$(_COMBO_PREFIX)/lib))))
+_COMBO_INSTALL_INC := $(if $(_USER_INSTALL_INC),$(_USER_INSTALL_INC),$(if $(_USER_PREFIX),$(_USER_PREFIX)/include,$(if $(strip $(INSTALL_INC)),$(call norm_path,$(INSTALL_INC)),$(if $(_COMBO_PREFIX),$(_COMBO_PREFIX)/include))))
+INSTALL_BIN := $(_COMBO_INSTALL_BIN)
+INSTALL_LIB := $(_COMBO_INSTALL_LIB)
+INSTALL_INC := $(_COMBO_INSTALL_INC)
 
 $(TARGET_COMBO_NAME)_LDIRS := $(foreach proj,$(DEP_PROJECTS),$(call MAKE_OUT,$(proj)))
 

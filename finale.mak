@@ -83,7 +83,7 @@ $(_MODULE)_EXPECTED_ERROR := $(strip $(EXPECTED_ERROR))
 $(_MODULE)_VERSION := $(VERSION)
 
 # Set the Install Path
-$(_MODULE)_INSTALL_PATH := $(INSTALL_PATH)
+$(_MODULE)_INSTALL_PATH := $(call norm_path,$(INSTALL_PATH))
 
 # Create a big list of all sources files
 $(_MODULE)_SRCS := $(strip $(CSOURCES) $(CPPSOURCES) $(ASSEMBLY) $(SOURCES))
@@ -510,6 +510,10 @@ $(_MODULE)_vars::
 	$(PRINT) $(_MODULE)_CPP_STD=$($(_MODULE)_CPP_STD)
 	$(PRINT) $(_MODULE)_CFLAGS=$($(_MODULE)_CFLAGS)
 	$(PRINT) $(_MODULE)_CXXFLAGS=$($(_MODULE)_CXXFLAGS)
+	$(PRINT) $(_MODULE)_INSTALL_BIN=$($(_MODULE)_INSTALL_BIN)
+	$(PRINT) $(_MODULE)_INSTALL_LIB=$($(_MODULE)_INSTALL_LIB)
+	$(PRINT) $(_MODULE)_INSTALL_INC=$($(_MODULE)_INSTALL_INC)
+	$(PRINT) $(_MODULE)_INSTALL_PATH=$($(_MODULE)_INSTALL_PATH)
 	$(PRINT) =============================================
 endef
 

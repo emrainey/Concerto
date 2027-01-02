@@ -14,25 +14,32 @@
 
 ifeq ($($(_MODULE)_TYPE),dsmo)
 
-$(_MODULE)_LN_DSO        := $(CD) $($(_MODULE)_TDIR) && $(LINK) $($(_MODULE)_OUT).$($(_MODULE)_VERSION) $($(_MODULE)_OUT)
-$(_MODULE)_LN_INST_DSO   := $(LINK) $($(_MODULE)_INSTALL_LIB)/$($(_MODULE)_BIN).$($(_MODULE)_VERSION) $($(_MODULE)_INSTALL_LIB)/$($(_MODULE)_BIN)
-$(_MODULE)_INSTALL_DSO   := $(INSTALL) $($(_MODULE)_BIN).$($(_MODULE)_VERSION) $($(_MODULE)_INSTALL_LIB)
-$(_MODULE)_UNINSTALL_DSO := $(CLEAN) $($(_MODULE)_INSTALL_LIB)/$($(_MODULE)_OUT)
-$(_MODULE)_UNLN_DSO      := $(CLEAN) $($(_MODULE)_BIN).$($(_MODULE)_VERSION)
-$(_MODULE)_UNLN_INST_DSO := $(CLEAN) $($(_MODULE)_INSTALL_LIB)/$($(_MODULE)_OUT).$($(_MODULE)_VERSION)
+ifneq ($($(_MODULE)_INSTALL_PATH),)
+$(_MODULE)_INSTALL_DIR := $(call join_destdir,$(_USER_DESTDIR),$($(_MODULE)_INSTALL_PATH))
+else
+$(_MODULE)_INSTALL_DIR := $(call join_destdir,$(_USER_DESTDIR),$($(_MODULE)_INSTALL_LIB))
+endif
+
+$(_MODULE)_LN_DSO        := $(CD) "$($(_MODULE)_TDIR)" && $(LINK) "$($(_MODULE)_OUT).$($(_MODULE)_VERSION)" "$($(_MODULE)_OUT)"
+$(_MODULE)_LN_INST_DSO   := $(CD) "$($(_MODULE)_INSTALL_DIR)" && $(LINK) "$($(_MODULE)_OUT).$($(_MODULE)_VERSION)" "$($(_MODULE)_OUT)"
+$(_MODULE)_INSTALL_DSO   := $(INSTALL) "$($(_MODULE)_BIN).$($(_MODULE)_VERSION)" "$($(_MODULE)_INSTALL_DIR)/$($(_MODULE)_OUT).$($(_MODULE)_VERSION)"
+$(_MODULE)_UNINSTALL_DSO := $(CLEAN) "$($(_MODULE)_INSTALL_DIR)/$($(_MODULE)_OUT)"
+$(_MODULE)_UNLN_DSO      := $(CLEAN) "$($(_MODULE)_BIN).$($(_MODULE)_VERSION)"
+$(_MODULE)_UNLN_INST_DSO := $(CLEAN) "$($(_MODULE)_INSTALL_DIR)/$($(_MODULE)_OUT).$($(_MODULE)_VERSION)"
 
 define $(_MODULE)_UNINSTALL
 uninstall::
-	@echo Uninstalling $($(_MODULE)_BIN) from $($(_MODULE)_INSTALL_LIB)
+	@echo Uninstalling $($(_MODULE)_BIN) from $($(_MODULE)_INSTALL_DIR)
 	-$(Q)$(call $(_MODULE)_UNLN_INST_DSO)
 	-$(Q)$(call $(_MODULE)_UNINSTALL_DSO)
 endef
 
 define $(_MODULE)_INSTALL
 install:: $($(_MODULE)_BIN)
-	@echo Installing $($(_MODULE)_BIN) to $($(_MODULE)_INSTALL_LIB)
-	-$(Q)$(call $(_MODULE)_INSTALL_DSO)
-	-$(Q)$(call $(_MODULE)_LN_INST_DSO)
+	@echo Installing $($(_MODULE)_BIN) to $($(_MODULE)_INSTALL_DIR)
+	$(Q)$(MKDIR) "$($(_MODULE)_INSTALL_DIR)"
+	$(Q)$(call $(_MODULE)_INSTALL_DSO)
+	$(Q)$(call $(_MODULE)_LN_INST_DSO)
 endef
 
 define $(_MODULE)_CLEAN_LNK
@@ -43,35 +50,42 @@ endef
 
 else ifeq ($($(_MODULE)_TYPE),exe)
 
-$(_MODULE)_ATTRIB_EXE    := $(SET_EXEC) $($(_MODULE)_BIN)
-$(_MODULE)_INSTALL_EXE   := $(INSTALL) $($(_MODULE)_BIN) $($(_MODULE)_INSTALL_BIN)
-$(_MODULE)_UNINSTALL_EXE := $(CLEAN) $($(_MODULE)_INSTALL_BIN)/$($(_MODULE)_OUT)
+ifneq ($($(_MODULE)_INSTALL_PATH),)
+$(_MODULE)_INSTALL_DIR := $(call join_destdir,$(_USER_DESTDIR),$($(_MODULE)_INSTALL_PATH))
+else
+$(_MODULE)_INSTALL_DIR := $(call join_destdir,$(_USER_DESTDIR),$($(_MODULE)_INSTALL_BIN))
+endif
+
+$(_MODULE)_ATTRIB_EXE    := $(SET_EXEC) "$($(_MODULE)_BIN)"
+$(_MODULE)_INSTALL_EXE   := $(INSTALL) "$($(_MODULE)_BIN)" "$($(_MODULE)_INSTALL_DIR)/$($(_MODULE)_OUT)"
+$(_MODULE)_UNINSTALL_EXE := $(CLEAN) "$($(_MODULE)_INSTALL_DIR)/$($(_MODULE)_OUT)"
 
 define $(_MODULE)_UNINSTALL
 uninstall::
-	@echo Uninstalling $($(_MODULE)_BIN) from $($(_MODULE)_INSTALL_BIN)
+	@echo Uninstalling $($(_MODULE)_BIN) from $($(_MODULE)_INSTALL_DIR)
 	-$(Q)$(call $(_MODULE)_UNINSTALL_EXE)
 endef
 
 define $(_MODULE)_INSTALL
 install:: $($(_MODULE)_BIN)
-	@echo Installing $($(_MODULE)_BIN) to $($(_MODULE)_INSTALL_BIN)
-	-$(Q)$(call $(_MODULE)_INSTALL_EXE)
-	-$(Q)$(call $(_MODULE)_ATTRIB_EXE)
+	@echo Installing $($(_MODULE)_BIN) to $($(_MODULE)_INSTALL_DIR)
+	$(Q)$(MKDIR) "$($(_MODULE)_INSTALL_DIR)"
+	$(Q)$(call $(_MODULE)_INSTALL_EXE)
+	$(Q)$(call $(_MODULE)_ATTRIB_EXE)
 endef
 
 else ifeq ($($(_MODULE)_TYPE),prebuilt)
 
 ifneq ($($(_MODULE)_INSTALL_PATH),)
-$(_MODULE)_INSTALL_DIR := $($(_MODULE)_INSTALL_PATH)
+$(_MODULE)_INSTALL_DIR := $(call join_destdir,$(_USER_DESTDIR),$($(_MODULE)_INSTALL_PATH))
 else ifneq ($(filter $(suffix $($(_MODULE)_OUT)),$(LIB_EXT) $(DSO_EXT)),)
-$(_MODULE)_INSTALL_DIR := $($(_MODULE)_INSTALL_LIB)
+$(_MODULE)_INSTALL_DIR := $(call join_destdir,$(_USER_DESTDIR),$($(_MODULE)_INSTALL_LIB))
 else
-$(_MODULE)_INSTALL_DIR := $($(_MODULE)_INSTALL_BIN)
+$(_MODULE)_INSTALL_DIR := $(call join_destdir,$(_USER_DESTDIR),$($(_MODULE)_INSTALL_BIN))
 endif
 
-$(_MODULE)_INSTALL_PREBUILT   := $(INSTALL) $($(_MODULE)_BIN) $($(_MODULE)_INSTALL_DIR)
-$(_MODULE)_UNINSTALL_PREBUILT := $(CLEAN) $($(_MODULE)_INSTALL_DIR)/$($(_MODULE)_OUT)
+$(_MODULE)_INSTALL_PREBUILT   := $(INSTALL) "$($(_MODULE)_BIN)" "$($(_MODULE)_INSTALL_DIR)/$($(_MODULE)_OUT)"
+$(_MODULE)_UNINSTALL_PREBUILT := $(CLEAN) "$($(_MODULE)_INSTALL_DIR)/$($(_MODULE)_OUT)"
 
 define $(_MODULE)_UNINSTALL
 uninstall::
@@ -82,8 +96,8 @@ endef
 define $(_MODULE)_INSTALL
 install:: $($(_MODULE)_BIN)
 	@echo Installing $($(_MODULE)_BIN) to $($(_MODULE)_INSTALL_DIR)
-	-$(Q)$(MKDIR) $($(_MODULE)_INSTALL_DIR)
-	-$(Q)$(call $(_MODULE)_INSTALL_PREBUILT)
+	$(Q)$(MKDIR) "$($(_MODULE)_INSTALL_DIR)"
+	$(Q)$(call $(_MODULE)_INSTALL_PREBUILT)
 endef
 
 endif

@@ -21,10 +21,9 @@ $(_MODULE)_PKG_FLDR    := $($(_MODULE)_TDIR)/$($(_MODULE)_PKG_NAME)
 $(_MODULE)_PKG         := $($(_MODULE)_PKG_NAME)_$(TARGET_CPU)_$(VERSION)$(PKG_EXT)
 $(_MODULE)_BIN         := $($(_MODULE)_TDIR)/$($(_MODULE)_PKG)
 
-# Remember that the INSTALL variable tend to be based in /
-$(_MODULE)_PKG_LIB := $($(_MODULE)_PKG_FLDR)$($(_MODULE)_INSTALL_LIB)
-$(_MODULE)_PKG_INC := $($(_MODULE)_PKG_FLDR)$($(_MODULE)_INSTALL_INC)/$($(_MODULE)_INC_SUBPATH)
-$(_MODULE)_PKG_BIN := $($(_MODULE)_PKG_FLDR)$($(_MODULE)_INSTALL_BIN)
+$(_MODULE)_PKG_LIB := $(call join_destdir,$($(_MODULE)_PKG_FLDR),$($(_MODULE)_INSTALL_LIB))
+$(_MODULE)_PKG_INC := $(call join_destdir,$($(_MODULE)_PKG_FLDR),$($(_MODULE)_INSTALL_INC))/$($(_MODULE)_INC_SUBPATH)
+$(_MODULE)_PKG_BIN := $(call join_destdir,$($(_MODULE)_PKG_FLDR),$($(_MODULE)_INSTALL_BIN))
 
 ifeq ($(SHOW_MAKEDEBUG),1)
 $(info $(_MODULE)_PKG_LIB=$($(_MODULE)_PKG_LIB))

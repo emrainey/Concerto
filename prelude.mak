@@ -75,20 +75,20 @@ $(_MODULE)_TDIR := $(TARGET_OUT)
 $(_MODULE)_LDIRS := $($(_MODULE)_TDIR)
 
 # Set the install directory if it's not set already
-ifndef INSTALL_LIB
+ifeq ($(strip $(_COMBO_INSTALL_LIB)),)
 $(_MODULE)_INSTALL_LIB := $($(_MODULE)_TDIR)
 else
-$(_MODULE)_INSTALL_LIB := $(INSTALL_LIB)
+$(_MODULE)_INSTALL_LIB := $(_COMBO_INSTALL_LIB)
 endif
-ifndef INSTALL_BIN
+ifeq ($(strip $(_COMBO_INSTALL_BIN)),)
 $(_MODULE)_INSTALL_BIN := $($(_MODULE)_TDIR)
 else
-$(_MODULE)_INSTALL_BIN := $(INSTALL_BIN)
+$(_MODULE)_INSTALL_BIN := $(_COMBO_INSTALL_BIN)
 endif
-ifndef INSTALL_INC
+ifeq ($(strip $(_COMBO_INSTALL_INC)),)
 $(_MODULE)_INSTALL_INC := $($(_MODULE)_TDIR)/include
 else
-$(_MODULE)_INSTALL_INC := $(INSTALL_INC)
+$(_MODULE)_INSTALL_INC := $(_COMBO_INSTALL_INC)
 endif
 
 # Define a ".gitignore" file which will help in making sure the module's output
@@ -101,7 +101,7 @@ dir:: $($(_MODULE)_ODIR)/.gitignore
 
 # This is just to keep track of other variables that DO NOT get cleared out
 # every time we process a $(SUBMAKEFILE)
-_SYSTEM_VARS := SYSIDIRS SYSLDIRS SYSDEFS SYSCFLAGS SYSLDFLAGS INSTALL_BIN INSTALL_LIB INSTALL_INC
+_SYSTEM_VARS := SYSIDIRS SYSLDIRS SYSDEFS SYSCFLAGS SYSLDFLAGS PREFIX DESTDIR INSTALL_BIN INSTALL_LIB INSTALL_INC
 
 # Define convenience variables
 RDIR := $(subst $(HOST_ROOT)/,,$($(_MODULE)_SDIR))

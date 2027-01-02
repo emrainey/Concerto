@@ -18,26 +18,31 @@ SYSDEFS  :=
 
 ifeq ($(TARGET_PLATFORM),PC)
 	ifeq ($(TARGET_OS),LINUX)
-		INSTALL_LIB := /usr/lib
-		INSTALL_BIN := /usr/bin
-		INSTALL_INC := /usr/include
+		ifeq ($(strip $(PREFIX)),)
+			PREFIX := /usr
+		endif
 		SYSIDIRS += /usr/include
 		SYSLDIRS += /usr/lib
 		SYSDEFS+=_XOPEN_SOURCE=700 _BSD_SOURCE=1 _GNU_SOURCE=1
 	else ifeq ($(TARGET_OS),DARWIN)
-		INSTALL_LIB := /opt/local/lib
-		INSTALL_BIN := /opt/local/bin
-		INSTALL_INC := /opt/local/include
+		ifeq ($(strip $(PREFIX)),)
+			PREFIX := /usr/local
+		endif
 		SYSDEFS += _XOPEN_SOURCE=700 _BSD_SOURCE=1 _GNU_SOURCE=1
 	else ifeq ($(TARGET_OS),CYGWIN)
-		INSTALL_LIB := /usr/lib
-		INSTALL_BIN := /usr/bin
-		INSTALL_INC := /usr/include
+		ifeq ($(strip $(PREFIX)),)
+			PREFIX := /usr
+		endif
 		SYSDEFS+=_XOPEN_SOURCE=700 _BSD_SOURCE=1 _GNU_SOURCE=1 WINVER=0x501
 	else ifeq ($(TARGET_OS),Windows_NT)
-		INSTALL_LIB := "${windir}\\system32"
-		INSTALL_BIN := "${windir}\\system32"
-		INSTALL_INC :=
+		ifeq ($(strip $(PREFIX)),)
+			ifeq ($(strip $(INSTALL_LIB)),)
+				INSTALL_LIB := "${windir}\\system32"
+			endif
+			ifeq ($(strip $(INSTALL_BIN)),)
+				INSTALL_BIN := "${windir}\\system32"
+			endif
+		endif
 		SYSDEFS+=WIN32_LEAN_AND_MEAN WIN32 _WIN32 _CRT_SECURE_NO_DEPRECATE WINVER=0x0501 _WIN32_WINNT=0x0501
 	endif
 endif

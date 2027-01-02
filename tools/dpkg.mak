@@ -45,10 +45,9 @@ ifneq ($(filter-out 0 1,$(words $(INC_SUBPATH))),)
 $(error INC_SUBPATH ($(INC_SUBPATH)) should have only 1 entry)
 endif
 
-# Remember that the INSTALL variable tend to be based in /
-$(_MODULE)_PKG_LIB := $($(_MODULE)_PKG_FLDR)$($(_MODULE)_INSTALL_LIB)
-$(_MODULE)_PKG_INC := $($(_MODULE)_PKG_FLDR)$($(_MODULE)_INSTALL_INC)/$($(_MODULE)_INC_SUBPATH)
-$(_MODULE)_PKG_BIN := $($(_MODULE)_PKG_FLDR)$($(_MODULE)_INSTALL_BIN)
+$(_MODULE)_PKG_LIB := $(call join_destdir,$($(_MODULE)_PKG_FLDR),$($(_MODULE)_INSTALL_LIB))
+$(_MODULE)_PKG_INC := $(call join_destdir,$($(_MODULE)_PKG_FLDR),$($(_MODULE)_INSTALL_INC))/$($(_MODULE)_INC_SUBPATH)
+$(_MODULE)_PKG_BIN := $(call join_destdir,$($(_MODULE)_PKG_FLDR),$($(_MODULE)_INSTALL_BIN))
 $(_MODULE)_PKG_CFG := $($(_MODULE)_PKG_FLDR)/DEBIAN
 $(_MODULE)_PKG_FILE := $($(_MODULE)_PKG_FLDR)/$($(_MODULE)_FILE_PATH)
 

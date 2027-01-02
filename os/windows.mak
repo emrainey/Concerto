@@ -14,23 +14,30 @@
 
 ifeq ($($(_MODULE)_TYPE),dsmo)
 
-$(_MODULE)_INSTALL_DSO   := $(COPY) $(call PATH_CONV,$($(_MODULE)_TDIR)\\$($(_MODULE)_BIN)) $(call PATH_CONV,$($(_MODULE)_INSTALL_LIB))
-$(_MODULE)_UNINSTALL_DSO := $(CLEAN) $(call PATH_CONV,$($(_MODULE)_INSTALL_LIB)\\$($(_MODULE)_OUT))
-$(_MODULE)_LN_DS0        := $(SET_RW) $(call PATH_CONV,$($(_MODULE)_INSTALL_LIB)\\$($(_MODULE)_OUT))
-$(_MODULE)_UNLN_DSO      := $(SET_RW) $(call PATH_CONV,$($(_MODULE)_INSTALL_LIB)\\$($(_MODULE)_OUT))
+ifneq ($($(_MODULE)_INSTALL_PATH),)
+$(_MODULE)_INSTALL_DIR := $(call join_destdir,$(_USER_DESTDIR),$($(_MODULE)_INSTALL_PATH))
+else
+$(_MODULE)_INSTALL_DIR := $(call join_destdir,$(_USER_DESTDIR),$($(_MODULE)_INSTALL_LIB))
+endif
+
+$(_MODULE)_INSTALL_DSO   := $(COPY) $(call PATH_CONV,$($(_MODULE)_BIN)) $(call PATH_CONV,$($(_MODULE)_INSTALL_DIR))
+$(_MODULE)_UNINSTALL_DSO := $(CLEAN) $(call PATH_CONV,$($(_MODULE)_INSTALL_DIR)/$($(_MODULE)_OUT))
+$(_MODULE)_LN_DSO        := $(SET_RW) $(call PATH_CONV,$($(_MODULE)_INSTALL_DIR)/$($(_MODULE)_OUT))
+$(_MODULE)_UNLN_DSO      := $(SET_RW) $(call PATH_CONV,$($(_MODULE)_INSTALL_DIR)/$($(_MODULE)_OUT))
 
 define $(_MODULE)_UNINSTALL
 uninstall::
-	@echo Uninstalling $($(_MODULE)_BIN) from $($(_MODULE)_INSTALL_LIB)
+	@echo Uninstalling $($(_MODULE)_BIN) from $($(_MODULE)_INSTALL_DIR)
 	-$(Q)$(call $(_MODULE)_UNLN_DSO)
 	-$(Q)$(call $(_MODULE)_UNINSTALL_DSO)
 endef
 
 define $(_MODULE)_INSTALL
 install:: $($(_MODULE)_BIN)
-	@echo Installing $($(_MODULE)_BIN) to $($(_MODULE)_INSTALL_LIB)
-	-$(Q)$(call $(_MODULE)_INSTALL_DSO)
-	-$(Q)$(call $(_MODULE)_LN_DSO)
+	@echo Installing $($(_MODULE)_BIN) to $($(_MODULE)_INSTALL_DIR)
+	-$(Q)$(MKDIR) $(call PATH_CONV,$($(_MODULE)_INSTALL_DIR)) $(QUIET)
+	$(Q)$(call $(_MODULE)_INSTALL_DSO)
+	$(Q)$(call $(_MODULE)_LN_DSO)
 endef
 
 # Windows does not support soft-linking versions
@@ -40,31 +47,38 @@ endef
 
 else ifeq ($($(_MODULE)_TYPE),exe)
 
-$(_MODULE)_ATTRIB_EXE := $(ATTRIB) $(call PATH_CONV,$($(_MODULE)_BIN))
-$(_MODULE)_INSTALL_EXE := $(COPY) $(call PATH_CONV,$($(_MODULE)_TDIR)\\$($(_MODULE)_BIN)) $(call PATH_CONV,$($(_MODULE)_INSTALL_BIN))
-$(_MODULE)_UNINSTALL_EXE := $(CLEAN) $(call PATH_CONV,$($(_MODULE)_INSTALL_BIN)\\$($(_MODULE)_BIN))
+ifneq ($($(_MODULE)_INSTALL_PATH),)
+$(_MODULE)_INSTALL_DIR := $(call join_destdir,$(_USER_DESTDIR),$($(_MODULE)_INSTALL_PATH))
+else
+$(_MODULE)_INSTALL_DIR := $(call join_destdir,$(_USER_DESTDIR),$($(_MODULE)_INSTALL_BIN))
+endif
+
+$(_MODULE)_ATTRIB_EXE    := $(ATTRIB) $(call PATH_CONV,$($(_MODULE)_BIN))
+$(_MODULE)_INSTALL_EXE   := $(COPY) $(call PATH_CONV,$($(_MODULE)_BIN)) $(call PATH_CONV,$($(_MODULE)_INSTALL_DIR))
+$(_MODULE)_UNINSTALL_EXE := $(CLEAN) $(call PATH_CONV,$($(_MODULE)_INSTALL_DIR)/$($(_MODULE)_OUT))
 
 define $(_MODULE)_UNINSTALL
 uninstall::
-	@echo Uninstalling $($(_MODULE)_BIN) from $($(_MODULE)_INSTALL_BIN)
+	@echo Uninstalling $($(_MODULE)_BIN) from $($(_MODULE)_INSTALL_DIR)
 	-$(Q)$(call $(_MODULE)_UNINSTALL_EXE)
 endef
 
 define $(_MODULE)_INSTALL
 install:: $($(_MODULE)_BIN)
-	@echo Installing $($(_MODULE)_BIN) to $($(_MODULE)_INSTALL_BIN)
-	-$(Q)$(call $(_MODULE)_INSTALL_EXE)
-	-$(Q)$(call $(_MODULE)_ATTRIB_EXE)
+	@echo Installing $($(_MODULE)_BIN) to $($(_MODULE)_INSTALL_DIR)
+	-$(Q)$(MKDIR) $(call PATH_CONV,$($(_MODULE)_INSTALL_DIR)) $(QUIET)
+	$(Q)$(call $(_MODULE)_INSTALL_EXE)
+	$(Q)$(call $(_MODULE)_ATTRIB_EXE)
 endef
 
 else ifeq ($($(_MODULE)_TYPE),prebuilt)
 
 ifneq ($($(_MODULE)_INSTALL_PATH),)
-$(_MODULE)_INSTALL_DIR := $($(_MODULE)_INSTALL_PATH)
+$(_MODULE)_INSTALL_DIR := $(call join_destdir,$(_USER_DESTDIR),$($(_MODULE)_INSTALL_PATH))
 else ifneq ($(filter $(suffix $($(_MODULE)_OUT)),$(LIB_EXT) $(DSO_EXT)),)
-$(_MODULE)_INSTALL_DIR := $($(_MODULE)_INSTALL_LIB)
+$(_MODULE)_INSTALL_DIR := $(call join_destdir,$(_USER_DESTDIR),$($(_MODULE)_INSTALL_LIB))
 else
-$(_MODULE)_INSTALL_DIR := $($(_MODULE)_INSTALL_BIN)
+$(_MODULE)_INSTALL_DIR := $(call join_destdir,$(_USER_DESTDIR),$($(_MODULE)_INSTALL_BIN))
 endif
 
 $(_MODULE)_INSTALL_PREBUILT   := $(COPY) $(call PATH_CONV,$($(_MODULE)_BIN)) $(call PATH_CONV,$($(_MODULE)_INSTALL_DIR))
@@ -80,7 +94,7 @@ define $(_MODULE)_INSTALL
 install:: $($(_MODULE)_BIN)
 	@echo Installing $($(_MODULE)_BIN) to $($(_MODULE)_INSTALL_DIR)
 	-$(Q)$(MKDIR) $(call PATH_CONV,$($(_MODULE)_INSTALL_DIR)) $(QUIET)
-	-$(Q)$(call $(_MODULE)_INSTALL_PREBUILT)
+	$(Q)$(call $(_MODULE)_INSTALL_PREBUILT)
 endef
 
 endif

@@ -22,6 +22,10 @@ lowercase = $(subst A,a,$(subst B,b,$(subst C,c,$(subst D,d,$(subst E,e,$(subst 
 uppercase = $(subst a,A,$(subst b,B,$(subst c,C,$(subst d,D,$(subst e,E,$(subst f,F,$(subst g,G,$(subst h,H,$(subst i,I,$(subst j,J,$(subst k,K,$(subst l,L,$(subst m,M,$(subst n,N,$(subst o,O,$(subst p,P,$(subst q,Q,$(subst r,R,$(subst s,S,$(subst t,T,$(subst u,U,$(subst v,V,$(subst w,W,$(subst x,X,$(subst y,Y,$(subst z,Z,$1))))))))))))))))))))))))))
 rwildcard = $(foreach d,$(wildcard $1*),$(call rwildcard,$d/,$2) $(filter $(subst *,%,$2),$d))
 concat    = $(subst $(SPACE),,$(1))
+expand_tilde = $(if $(filter ~,$(1)),$(HOME),$(patsubst ~/%,$(HOME)/%,$(1)))
+strip_slash  = $(if $(filter /,$(1)),/,$(patsubst %/,%,$(1)))
+norm_path    = $(call strip_slash,$(call expand_tilde,$(strip $(1))))
+join_destdir = $(if $(1),$(1)$(if $(filter /%,$(2)),$(2),/$(2)),$(2))
 # Define all but don't do anything with it yet.
 .PHONY: all
 all::
@@ -75,6 +79,13 @@ ifneq ($(wildcard $(HOST_ENVIRONMENT)),)
 $(info Using $(HOST_ENVIRONMENT) for environment variables.)
 -include $(HOST_ENVIRONMENT)
 endif
+
+# Snapshot user/environment install overrides before per-combo target.mak runs
+_USER_PREFIX      := $(call norm_path,$(PREFIX))
+_USER_DESTDIR     := $(call norm_path,$(DESTDIR))
+_USER_INSTALL_BIN := $(call norm_path,$(INSTALL_BIN))
+_USER_INSTALL_LIB := $(call norm_path,$(INSTALL_LIB))
+_USER_INSTALL_INC := $(call norm_path,$(INSTALL_INC))
 
 # Check for COMBOS, if none existed make a single COMBO
 TARGET_COMBOS ?= $(HOST_PLATFORM):$(HOST_OS):$(HOST_CPU):0:$(TARGET_BUILD):$(HOST_COMPILER)
@@ -214,10 +225,10 @@ help:
 	$(PRINT) " $$ $(MAKE) build"
 	$(PRINT) " # Alias of 'build'"
 	$(PRINT) " $$ $(MAKE) all"
-	$(PRINT) " # Installs built outputs into system folders. May need 'root' privledge"
+	$(PRINT) " # Installs built outputs (use PREFIX=~/.local or DESTDIR=/path to customize)"
 	$(PRINT) " $$ $(MAKE) install"
-	$(PRINT) " # Uninstalls built outputs from system folders. May need 'root' privledge"
-	$(PRINT) " $$ $(MAKE) install"
+	$(PRINT) " # Uninstalls built outputs from install folders"
+	$(PRINT) " $$ $(MAKE) uninstall"
 	$(PRINT) " # Removes build outputs only"
 	$(PRINT) " $$ $(MAKE) clean"
 	$(PRINT) " # Removes $(BUILD_OUTPUT)/ folder completely." 
@@ -260,6 +271,9 @@ help:
 	$(PRINT) "GCOV=<cmd> - Coverage reporting tool for 'make coverage' (default: gcov or llvm-cov gcov)"
 	$(PRINT) "TEST_RUNNER=<cmd> - Optional command prefix for running tests in 'make test'"
 	$(PRINT) "MEMCHECK=<cmd> - Memory checker command for 'make memcheck' (defaults to valgrind on Linux, leaks on Darwin)"
+	$(PRINT) "PREFIX=<dir> - Base install prefix (e.g. ~/.local, /usr/local); sets default INSTALL_BIN, INSTALL_LIB, INSTALL_INC"
+	$(PRINT) "DESTDIR=<dir> - Staging root prepended to install/uninstall paths"
+	$(PRINT) "INSTALL_BIN / INSTALL_LIB / INSTALL_INC - Override individual install subdirectories"
 	$(PRINT)
 	$(PRINT) "Overridible Concerto Variables:"
 	$(PRINT) "HOST_ROOT - the path to the root of build system to scan for $(SUBMAKEFILE). Defaults to the 'abspath' current directory."

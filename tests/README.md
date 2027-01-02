@@ -22,6 +22,7 @@ Run a single test suite:
 ./tests/test_memcheck.sh
 ./tests/test_coverage.sh
 ./tests/test_negative_compile.sh
+./tests/test_install.sh
 ```
 
 ## Notes
